@@ -1,30 +1,15 @@
-FROM golang:alpine AS builder
+FROM alpine:3.23 AS runtime-files
 
-LABEL stage=gobuilder
-
-ENV CGO_ENABLED 0
-
-
-RUN apk update --no-cache && apk add --no-cache tzdata
-
-WORKDIR /build
-
-ADD go.mod .
-ADD go.sum .
-RUN go mod download
-COPY . .
-
-RUN go build -ldflags="-s -w" -o /app/hello service/hello/hello.go
-
+RUN apk add --no-cache ca-certificates tzdata
 
 FROM scratch
 
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=builder /usr/share/zoneinfo/Asia/Shanghai /usr/share/zoneinfo/Asia/Shanghai
-ENV TZ Asia/Shanghai
+COPY --from=runtime-files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=runtime-files /usr/share/zoneinfo/Asia/Shanghai /usr/share/zoneinfo/Asia/Shanghai
+ENV TZ=Asia/Shanghai
 
 WORKDIR /app
-COPY --from=builder /app/hello /app/hello
-COPY service/hello/etc /app/etc
+COPY hello /app/hello
+COPY etc /app/etc
 
 CMD ["./hello", "-f", "etc/hello.yaml"]

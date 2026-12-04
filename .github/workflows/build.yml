@@ -21,6 +21,13 @@ jobs:
       - name: checkout
         uses: actions/checkout@v7
 
+      - name: setup go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+
       - name: lowercase repo
         id: repo
         run: echo "repo=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
@@ -44,7 +51,8 @@ jobs:
               aliyun_tag="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${service_name}-api:${{ github.sha }}"
           
               echo "🔨 Building API: $service_name"
-              docker build -t "$ghcr_tag" -t "$aliyun_tag" -f "${dir}Dockerfile" .
+              CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
+              docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
           
               echo "🚀 Pushing to GHCR..."
               docker push "$ghcr_tag"
@@ -60,6 +68,13 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@v7
+
+      - name: setup go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
 
       - name: lowercase repo
         id: repo
@@ -84,7 +99,8 @@ jobs:
               aliyun_tag="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${service_name}-rpc:${{ github.sha }}"
           
               echo "🔨 Building RPC: $service_name"
-              docker build -t "$ghcr_tag" -t "$aliyun_tag" -f "${dir}Dockerfile" .
+              CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
+              docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
           
               echo "🚀 Pushing to GHCR..."
               docker push "$ghcr_tag"
