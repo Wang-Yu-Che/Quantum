@@ -42,6 +42,12 @@ func main() {
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)
 
+	server.AddRoute(rest.Route{
+		Method:  http.MethodGet,
+		Path:    "/api/widget",
+		Handler: handler.WidgetHandler,
+	})
+
 	// ==========================================
 	// 1. 原有的首页 (第一个 index)
 	// ==========================================
