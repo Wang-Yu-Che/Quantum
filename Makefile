@@ -99,11 +99,15 @@ upload-swagger:
 
 swagger: gen-swagger upload-swagger
 
+# RPC 暂停打包和部署，恢复时启用下面的目录列表。
+PACKAGING_DIRS := restful
+# PACKAGING_DIRS := service restful
+
 # Docker image generation from Go files in service and restful folders
 .PHONY: docker
 docker:
 	@echo "Generating Docker files for services..."
-	@for base_dir in service restful; do \
+	@for base_dir in $(PACKAGING_DIRS); do \
 		find "$$base_dir" -mindepth 1 -maxdepth 1 -type d | while read dir; do \
 			dir_name=$$(basename "$$dir"); \
 			go_file="$$dir/$$dir_name.go"; \
@@ -124,7 +128,7 @@ OUTPUT_DIR = build/k8s
 kube:
 	@echo "Generating K8s Deployment files into $(OUTPUT_DIR)..."
 	@mkdir -p $(OUTPUT_DIR)
-	@for base_dir in restful service; do \
+	@for base_dir in $(PACKAGING_DIRS); do \
 		if [ -d "$$base_dir" ]; then \
 			find "$$base_dir" -mindepth 1 -maxdepth 1 -type d | while read dir; do \
 				dir_name=$$(basename "$$dir"); \

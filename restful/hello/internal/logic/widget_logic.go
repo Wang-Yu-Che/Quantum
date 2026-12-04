@@ -9,13 +9,9 @@ import (
 	"math"
 	"time"
 	_ "time/tzdata"
-)
 
-type WidgetPeriod struct {
-	Text    string `json:"text"`
-	Percent string `json:"percent"`
-	Bar     []byte `json:"bar"`
-}
+	"Quantum/restful/hello/internal/types"
+)
 
 var shanghai = func() *time.Location {
 	location, err := time.LoadLocation("Asia/Shanghai")
@@ -25,7 +21,7 @@ var shanghai = func() *time.Location {
 	return location
 }()
 
-func WidgetProgress(now time.Time) (map[string]WidgetPeriod, error) {
+func WidgetProgress(now time.Time) (*types.WidgetRes, error) {
 	now = now.In(shanghai)
 	year, month, day := now.Date()
 	today := time.Date(year, month, day, 0, 0, 0, 0, shanghai)
@@ -33,30 +29,31 @@ func WidgetProgress(now time.Time) (map[string]WidgetPeriod, error) {
 	monthStart := time.Date(year, month, 1, 0, 0, 0, 0, shanghai)
 	yearStart := time.Date(year, time.January, 1, 0, 0, 0, 0, shanghai)
 
+	var response types.WidgetRes
 	periods := []struct {
-		key, label string
+		field      *types.WidgetPeriod
+		label      string
 		start, end time.Time
 	}{
-		{"day", "今日", today, today.AddDate(0, 0, 1)},
-		{"week", "本周", monday, monday.AddDate(0, 0, 7)},
-		{"month", "本月", monthStart, monthStart.AddDate(0, 1, 0)},
-		{"year", "今年", yearStart, yearStart.AddDate(1, 0, 0)},
+		{&response.Day, "今日", today, today.AddDate(0, 0, 1)},
+		{&response.Week, "本周", monday, monday.AddDate(0, 0, 7)},
+		{&response.Month, "本月", monthStart, monthStart.AddDate(0, 1, 0)},
+		{&response.Year, "今年", yearStart, yearStart.AddDate(1, 0, 0)},
 	}
 
-	response := make(map[string]WidgetPeriod, len(periods))
 	for _, period := range periods {
 		percent := 100 * float64(now.Sub(period.start)) / float64(period.end.Sub(period.start))
 		bar, err := widgetBar(percent)
 		if err != nil {
 			return nil, err
 		}
-		response[period.key] = WidgetPeriod{
+		*period.field = types.WidgetPeriod{
 			Text:    period.label + "\n剩余 " + formatRemaining(period.end.Sub(now)),
 			Percent: fmt.Sprintf("%.1f%%", percent),
 			Bar:     bar,
 		}
 	}
-	return response, nil
+	return &response, nil
 }
 
 func formatRemaining(remaining time.Duration) string {

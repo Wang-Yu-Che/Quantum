@@ -62,50 +62,51 @@ jobs:
             fi
           done
 
-  # --- RPC 构建任务 ---
-  build-rpc:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: checkout
-        uses: actions/checkout@v7
+  # RPC 构建和镜像发布暂时停用。
+  #   # --- RPC 构建任务 ---
+  #   build-rpc:
+  #     runs-on: ubuntu-24.04
+  #     steps:
+  #       - name: checkout
+  #         uses: actions/checkout@v7
 
-      - name: setup go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-          cache-dependency-path: go.sum
+  #       - name: setup go
+  #         uses: actions/setup-go@v7
+  #         with:
+  #           go-version-file: go.mod
+  #           cache: true
+  #           cache-dependency-path: go.sum
 
-      - name: lowercase repo
-        id: repo
-        run: echo "repo=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
+  #       - name: lowercase repo
+  #         id: repo
+  #         run: echo "repo=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
-      - name: login ghcr
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+  #       - name: login ghcr
+  #         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-      # 新增：登录阿里云 ACR
-      - name: login aliyun
-        run: echo "${{ secrets.ALIYUN_PASSWORD }}" | docker login ${{ env.ALIYUN_REGISTRY }} -u ${{ secrets.ALIYUN_USERNAME }} --password-stdin
+  #       # 新增：登录阿里云 ACR
+  #       - name: login aliyun
+  #         run: echo "${{ secrets.ALIYUN_PASSWORD }}" | docker login ${{ env.ALIYUN_REGISTRY }} -u ${{ secrets.ALIYUN_USERNAME }} --password-stdin
 
-      - name: build and push rpc images
-        run: |
-          for dir in service/*/; do
-            if [ -f "${dir}Dockerfile" ]; then
-              service_name=$(basename "$dir")
-          
-              # GHCR 镜像名
-              ghcr_tag="ghcr.io/${{ steps.repo.outputs.repo }}/${service_name}-rpc:${{ github.sha }}"
-              # 阿里云镜像名
-              aliyun_tag="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${service_name}-rpc:${{ github.sha }}"
-          
-              echo "🔨 Building RPC: $service_name"
-              CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
-              docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
-          
-              echo "🚀 Pushing to GHCR..."
-              docker push "$ghcr_tag"
-          
-              echo "🚀 Pushing to Aliyun..."
-              docker push "$aliyun_tag"
-            fi
-          done
+  #       - name: build and push rpc images
+  #         run: |
+  #           for dir in service/*/; do
+  #             if [ -f "${dir}Dockerfile" ]; then
+  #               service_name=$(basename "$dir")
+
+  #               # GHCR 镜像名
+  #               ghcr_tag="ghcr.io/${{ steps.repo.outputs.repo }}/${service_name}-rpc:${{ github.sha }}"
+  #               # 阿里云镜像名
+  #               aliyun_tag="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${service_name}-rpc:${{ github.sha }}"
+
+  #               echo "🔨 Building RPC: $service_name"
+  #               CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
+  #               docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
+
+  #               echo "🚀 Pushing to GHCR..."
+  #               docker push "$ghcr_tag"
+
+  #               echo "🚀 Pushing to Aliyun..."
+  #               docker push "$aliyun_tag"
+  #             fi
+  #           done

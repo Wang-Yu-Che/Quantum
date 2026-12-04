@@ -17,10 +17,42 @@ type (
 	Res {
 		Message string `json:"message"`
 	}
+	AssetReq {
+		File string `path:"file"`
+	}
+	WidgetPeriod {
+		Text    string `json:"text"`
+		Percent string `json:"percent"`
+		Bar     []byte `json:"bar"`
+	}
+	WidgetRes {
+		Day   WidgetPeriod `json:"day"`
+		Week  WidgetPeriod `json:"week"`
+		Month WidgetPeriod `json:"month"`
+		Year  WidgetPeriod `json:"year"`
+	}
 )
 
 service hello {
 	@handler HelloHandler
 	get /hello/:firstName (Req) returns (Res)
+
+	@handler IndexHandler
+	get /
+
+	@handler FlowHandler
+	get /flow
+
+	@handler SnakeHandler
+	get /snake
+
+	@handler AssetHandler
+	get /assets/:file (AssetReq)
+
+	@handler WidgetHandler
+	get /api/widget returns (WidgetRes)
+
+	@handler DeepSeekHandler
+	post /even-ai/deepseek
 }
 

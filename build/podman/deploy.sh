@@ -74,13 +74,13 @@ deploy_service() {
     > "${QUADLET_DIR}/${filename}"
 }
 
-echo
-echo "===== Prepare RPC ====="
+# echo
+# echo "===== Prepare RPC ====="
 
-for file in "${BASE_DIR}"/*-rpc.container; do
-  [[ -f "${file}" ]] || continue
-  deploy_service "${file}" "rpc"
-done
+# for file in "${BASE_DIR}"/*-rpc.container; do
+#   [[ -f "${file}" ]] || continue
+#   deploy_service "${file}" "rpc"
+# done
 
 echo
 echo "===== Prepare API ====="
@@ -95,16 +95,16 @@ echo "===== Reload systemd ====="
 
 systemctl daemon-reload
 
-echo
-echo "===== Restart RPC ====="
+# echo
+# echo "===== Restart RPC ====="
 
-for file in "${BASE_DIR}"/*-rpc.container; do
-  [[ -f "${file}" ]] || continue
+# for file in "${BASE_DIR}"/*-rpc.container; do
+#   [[ -f "${file}" ]] || continue
 
-  service="$(basename "${file}" .container)"
-  echo "Restarting ${service}"
-  systemctl restart "${service}.service"
-done
+#   service="$(basename "${file}" .container)"
+#   echo "Restarting ${service}"
+#   systemctl restart "${service}.service"
+# done
 
 echo
 echo "===== Restart API ====="
