@@ -76,14 +76,6 @@ deploy_service() {
   sed "${substitutions[@]}" "${file}" > "${QUADLET_DIR}/${filename}"
 }
 
-# echo
-# echo "===== Prepare RPC ====="
-
-# for file in "${BASE_DIR}"/*-rpc.container; do
-#   [[ -f "${file}" ]] || continue
-#   deploy_service "${file}" "rpc"
-# done
-
 echo
 echo "===== Prepare API ====="
 
@@ -96,17 +88,6 @@ echo
 echo "===== Reload systemd ====="
 
 systemctl daemon-reload
-
-# echo
-# echo "===== Restart RPC ====="
-
-# for file in "${BASE_DIR}"/*-rpc.container; do
-#   [[ -f "${file}" ]] || continue
-
-#   service="$(basename "${file}" .container)"
-#   echo "Restarting ${service}"
-#   systemctl restart "${service}.service"
-# done
 
 echo
 echo "===== Restart API ====="
