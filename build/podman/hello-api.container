@@ -19,6 +19,8 @@ PodmanArgs=--memory=160m --cpus=0.8
 # 原时区 hostPath
 Volume=/usr/share/zoneinfo/Asia/Shanghai:/etc/localtime:ro
 
+# Volume=/etc/quantum/hello-prod.yaml:/app/etc/hello-prod.yaml:ro,Z
+
 [Service]
 Restart=always
 RestartSec=3

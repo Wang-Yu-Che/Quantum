@@ -40,6 +40,7 @@ deploy_service() {
   local file="$1"
   local type="$2"
   local filename service name image old_image
+  local -a substitutions
 
   filename="$(basename "${file}")"
   service="${filename%.container}"
@@ -68,10 +69,11 @@ deploy_service() {
 
   podman pull "${image}"
 
-  sed \
-    "s|^Image=.*|Image=${image}|" \
-    "${file}" \
-    > "${QUADLET_DIR}/${filename}"
+  substitutions=(-e "s|^Image=.*|Image=${image}|")
+  if [[ "${service}" == "hello-api" && -s /etc/quantum/hello-prod.yaml ]]; then
+    substitutions+=(-e 's|^# Volume=/etc/quantum/hello-prod.yaml:|Volume=/etc/quantum/hello-prod.yaml:|')
+  fi
+  sed "${substitutions[@]}" "${file}" > "${QUADLET_DIR}/${filename}"
 }
 
 # echo

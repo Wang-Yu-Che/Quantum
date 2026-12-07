@@ -45,6 +45,39 @@ jobs:
             build/podman/ \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/tmp/quantum-podman/"
 
+      - name: install private API config
+        shell: bash
+        env:
+          GRAFANA_READ_TOKEN: ${{ secrets.GRAFANA_READ_TOKEN }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          if [[ -z "$GRAFANA_READ_TOKEN" ]]; then
+            exit 0
+          fi
+
+          python3 - <<'PYTHON' | ssh "$SERVER_USER@$SERVER_HOST" '
+            set -eu
+            umask 077
+            mkdir -p /etc/quantum
+            config=$(mktemp /etc/quantum/.hello-prod.yaml.XXXXXX)
+            cleanup() { rm -f -- "$config"; }
+            trap cleanup EXIT
+            cat > "$config"
+            test -s "$config"
+            mv -f "$config" /etc/quantum/hello-prod.yaml
+          '
+          import json
+          import os
+          from pathlib import Path
+
+          config = Path("restful/hello/etc/hello-prod.yaml").read_text()
+          placeholder = '  Token: ""'
+          if config.splitlines().count(placeholder) != 1:
+              raise SystemExit("Expected exactly one empty Grafana Token field")
+          print(config.replace(placeholder, "  Token: " + json.dumps(os.environ["GRAFANA_READ_TOKEN"])).rstrip())
+          PYTHON
+
       - name: deploy
         run: |
           ssh "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" "

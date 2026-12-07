@@ -15,15 +15,8 @@
 
 现有 Alloy 按原配置上报。Quantum Pod 只发出 HTTPS 指标查询，沿用 [Node Exporter Full 1860](https://grafana.com/grafana/dashboards/1860-node-exporter-full/) 的 CPU Busy、RAM Used 和 Root FS Used 口径。CPU 使用 5 分钟速率窗口，波形取最近 30 个一分钟查询点。
 
-生产模板 `restful/hello/etc/hello-prod.yaml` 中的 `Grafana` 已配置 Query Endpoint、Metrics Instance ID、ECS 的 `instance` 和 `job`。把模板复制到部署主机的私有配置文件，在 `Grafana.Token` 填入具有 `metrics:read` 权限的令牌，并限制文件访问权限。镜像内的模板保留空令牌。
+生产模板 `restful/hello/etc/hello-prod.yaml` 已配置 Query Endpoint、Metrics Instance ID 和 ECS 标签。把具有 `metrics:read` 权限的令牌存入 GitHub 仓库的 Actions Secret `GRAFANA_READ_TOKEN`。CD 会生成宿主机私有的 `/etc/quantum/hello-prod.yaml`，通过 Quadlet 只读挂载到容器里的 `/app/etc/hello-prod.yaml`。镜像内的模板保留空令牌。
 
-对于现有 Podman Quadlet，在 `/etc/containers/systemd/hello-api.container.d/cockpit.conf` 中添加以下挂载。容器原有启动命令会读取该文件。
-
-```ini
-[Container]
-Volume=/etc/quantum/hello-prod.yaml:/app/etc/hello-prod.yaml:ro,Z
-```
-
-更新文件后重启 API 容器使配置生效。Grafana 查询模式无需挂载宿主机采样目录。Expanded 显示 `PODMAN DATA UNAVAILABLE`。可用 [Grafana Cloud 查询文档](https://grafana.com/docs/grafana-cloud/send-data/metrics/metrics-prometheus/query-http-api/) 核对查询端点和凭据。
+如果未设置 Secret，CD 跳过生成步骤。宿主机已有私有配置时继续复用，否则容器使用镜像内的模板。Grafana 查询模式无需挂载宿主机采样目录。Expanded 显示 `PODMAN DATA UNAVAILABLE`。可用 [Grafana Cloud 查询文档](https://grafana.com/docs/grafana-cloud/send-data/metrics/metrics-prometheus/query-http-api/) 核对查询端点和凭据。
 
 用 `curl --fail http://127.0.0.1:8888/api/widget/server` 检查部署结果。手机侧通过私网 HTTPS 访问接口。
