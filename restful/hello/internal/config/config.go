@@ -10,5 +10,14 @@ import (
 
 type Config struct {
 	rest.RestConf
+	Grafana *GrafanaConfig `json:",optional"`
 	// Hello zrpc.RpcClientConf
+}
+
+type GrafanaConfig struct {
+	QueryURL string
+	User     string
+	Token    string
+	Instance string
+	Job      string
 }

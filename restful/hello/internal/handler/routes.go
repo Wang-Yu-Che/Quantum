@@ -26,6 +26,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodGet,
+				Path:    "/api/widget/server",
+				Handler: ServerWidgetHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
 				Path:    "/assets/:file",
 				Handler: AssetHandler(serverCtx),
 			},

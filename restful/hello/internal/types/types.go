@@ -17,6 +17,23 @@ type Res struct {
 	Message string `json:"message"`
 }
 
+type ServerContainer struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Image  []byte `json:"image"`
+}
+
+type ServerWidgetRes struct {
+	Health           string            `json:"health"`
+	Sample           string            `json:"sample"`
+	CPU              []byte            `json:"cpu"`
+	Memory           []byte            `json:"memory"`
+	Disk             []byte            `json:"disk"`
+	History          []byte            `json:"history"`
+	Containers       []ServerContainer `json:"containers"`
+	ContainerSummary string            `json:"containerSummary"`
+}
+
 type WidgetPeriod struct {
 	Text    string `json:"text"`
 	Percent string `json:"percent"`

@@ -3,3 +3,10 @@ Host: 0.0.0.0
 Port: 8888
 # Hello:
 #   Target: hello-rpc:8080
+
+Grafana:
+  QueryURL: https://prometheus-prod-37-prod-ap-southeast-1.grafana.net/api/prom
+  User: "3598356"
+  Token: ""
+  Instance: iZuf6hxfwmqynqtosxi83pZ
+  Job: integrations/unix

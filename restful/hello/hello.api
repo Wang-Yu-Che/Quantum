@@ -31,6 +31,21 @@ type (
 		Month WidgetPeriod `json:"month"`
 		Year  WidgetPeriod `json:"year"`
 	}
+	ServerContainer {
+		Name   string `json:"name"`
+		Status string `json:"status"`
+		Image  []byte `json:"image"`
+	}
+	ServerWidgetRes {
+		Health           string            `json:"health"`
+		Sample           string            `json:"sample"`
+		CPU              []byte            `json:"cpu"`
+		Memory           []byte            `json:"memory"`
+		Disk             []byte            `json:"disk"`
+		History          []byte            `json:"history"`
+		Containers       []ServerContainer `json:"containers"`
+		ContainerSummary string            `json:"containerSummary"`
+	}
 )
 
 service hello {
@@ -51,6 +66,9 @@ service hello {
 
 	@handler WidgetHandler
 	get /api/widget returns (WidgetRes)
+
+	@handler ServerWidgetHandler
+	get /api/widget/server returns (ServerWidgetRes)
 
 	@handler DeepSeekHandler
 	post /even-ai/deepseek

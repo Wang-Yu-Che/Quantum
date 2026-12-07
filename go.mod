@@ -5,6 +5,7 @@ go 1.23.6
 require (
 	github.com/go-sql-driver/mysql v1.9.0
 	github.com/zeromicro/go-zero v1.8.1
+	golang.org/x/image v0.24.0
 	google.golang.org/grpc v1.65.0
 	google.golang.org/protobuf v1.36.5
 	gorm.io/driver/mysql v1.5.7
