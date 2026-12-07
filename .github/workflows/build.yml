@@ -39,28 +39,47 @@ jobs:
       - name: login aliyun
         run: echo "${{ secrets.ALIYUN_PASSWORD }}" | docker login ${{ env.ALIYUN_REGISTRY }} -u ${{ secrets.ALIYUN_USERNAME }} --password-stdin
 
-      - name: build and push restful images
+      - name: build restful images
+        env:
+          GHCR_REPO: ${{ steps.repo.outputs.repo }}
         run: |
+          : > "$RUNNER_TEMP/quantum-ghcr-tags"
+          : > "$RUNNER_TEMP/quantum-aliyun-tags"
           for dir in restful/*/; do
-            if [ -f "${dir}Dockerfile" ]; then
-              service_name=$(basename "$dir")
-          
-              # GHCR 镜像名
-              ghcr_tag="ghcr.io/${{ steps.repo.outputs.repo }}/${service_name}-api:${{ github.sha }}"
-              # 阿里云镜像名
-              aliyun_tag="${{ env.ALIYUN_REGISTRY }}/${{ env.ALIYUN_NAMESPACE }}/${service_name}-api:${{ github.sha }}"
-          
-              echo "🔨 Building API: $service_name"
-              CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
-              docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
-          
-              echo "🚀 Pushing to GHCR..."
-              docker push "$ghcr_tag"
-          
-              echo "🚀 Pushing to Aliyun..."
-              docker push "$aliyun_tag"
-            fi
+            [[ -f "${dir}Dockerfile" ]] || continue
+            service_name=$(basename "$dir")
+            ghcr_tag="ghcr.io/${GHCR_REPO}/${service_name}-api:${GITHUB_SHA}"
+            aliyun_tag="${ALIYUN_REGISTRY}/${ALIYUN_NAMESPACE}/${service_name}-api:${GITHUB_SHA}"
+
+            CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
+            docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
+            printf '%s\n' "$ghcr_tag" >> "$RUNNER_TEMP/quantum-ghcr-tags"
+            printf '%s\n' "$aliyun_tag" >> "$RUNNER_TEMP/quantum-aliyun-tags"
           done
+
+      - name: push to GHCR
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 2
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            set -e
+            while IFS= read -r tag; do
+              docker push "$tag"
+            done < "$RUNNER_TEMP/quantum-ghcr-tags"
+
+      - name: push to Aliyun ACR
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 2
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            set -e
+            while IFS= read -r tag; do
+              docker push "$tag"
+            done < "$RUNNER_TEMP/quantum-aliyun-tags"
 
   # RPC 构建和镜像发布暂时停用。
   #   # --- RPC 构建任务 ---
