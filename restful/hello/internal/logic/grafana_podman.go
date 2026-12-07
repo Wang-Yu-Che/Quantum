@@ -14,13 +14,18 @@ type podmanContainer struct {
 	Name        string
 	Status      string
 	CPU, Memory *float64
+ Bytes *float64
 }
 
-func (m grafanaMetrics) podman(ctx context.Context, instance string, at time.Time) ([]podmanContainer, error) {
+func (m grafanaMetrics) podman(ctx context.Context, instance string, at time.Time, dashboard bool) ([]podmanContainer, error) {
 	target := `{instance=` + strconv.Quote(instance) + `,job="integrations/podman"}`
 	expr := `podman_container_info` + target + ` or podman_container_state` + target +
 		` or label_replace(100 * rate(podman_container_cpu_seconds_total` + target + `[2m]), "usage", "cpu", "", ".*")` +
 		` or label_replace(100 * (podman_container_mem_usage_bytes` + target + ` / podman_container_mem_limit_bytes` + target + `), "usage", "memory", "", ".*")`
+	if dashboard {
+		expr += ` or label_replace(podman_container_mem_usage_bytes` + target + `, "usage", "bytes", "", ".*")` +
+			` or label_replace(count_over_time((podman_container_state` + target + ` == 5)[2m:15s]), "usage", "restarted", "", ".*")`
+	}
 	rows, err := m.series(ctx, "query", "vector", url.Values{
 		"query": {expr}, "time": {strconv.FormatInt(at.Unix(), 10)},
 	})
@@ -31,6 +36,7 @@ func (m grafanaMetrics) podman(ctx context.Context, instance string, at time.Tim
 	names := map[string]string{}
 	states := map[string]string{}
 	cpu, memory := map[string]*float64{}, map[string]*float64{}
+	bytes, restarted := map[string]*float64{}, map[string]bool{}
 	for _, row := range rows {
 		id := row.Metric["id"]
 		if len(row.Value) != 2 || id == "" {
@@ -62,6 +68,10 @@ func (m grafanaMetrics) podman(ctx context.Context, instance string, at time.Tim
 				cpu[id] = &value
 			case "memory":
 				memory[id] = &value
+			case "bytes":
+				bytes[id] = &value
+			case "restarted":
+				restarted[id] = value > 0
 			}
 		}
 	}
@@ -74,7 +84,10 @@ func (m grafanaMetrics) podman(ctx context.Context, instance string, at time.Tim
 		if status == "" {
 			status = "UNKNOWN"
 		}
-		containers = append(containers, podmanContainer{name, status, cpu[id], memory[id]})
+		if status == "RUNNING" && restarted[id] {
+			status = "RESTARTING"
+		}
+		containers = append(containers, podmanContainer{name, status, cpu[id], memory[id], bytes[id]})
 	}
 	sort.Slice(containers, func(i, j int) bool {
 		left, right := containers[i], containers[j]

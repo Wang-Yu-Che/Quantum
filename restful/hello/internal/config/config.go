@@ -11,6 +11,7 @@ import (
 type Config struct {
 	rest.RestConf
 	Grafana *GrafanaConfig `json:",optional"`
+	Cockpit CockpitConfig `json:",optional"`
 	// Hello zrpc.RpcClientConf
 }
 
@@ -20,4 +21,12 @@ type GrafanaConfig struct {
 	Token    string
 	Instance string
 	Job      string
+}
+
+type CockpitConfig struct {
+	NetworkDevice string `json:",default=eth0"`
+	CPUWarning float64 `json:",default=85"`
+	MemoryWarning float64 `json:",default=85"`
+	DiskWarning float64 `json:",default=85"`
+	StaleSeconds int `json:",default=120"`
 }

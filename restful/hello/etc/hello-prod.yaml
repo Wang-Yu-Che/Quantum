@@ -10,3 +10,10 @@ Grafana:
   Token: ""
   Instance: iZuf6hxfwmqynqtosxi83pZ
   Job: integrations/unix
+
+Cockpit:
+  NetworkDevice: eth0
+  CPUWarning: 85
+  MemoryWarning: 85
+  DiskWarning: 85
+  StaleSeconds: 120

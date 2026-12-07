@@ -26,3 +26,13 @@
 在宿主机安装本目录的 `quantum-podman-exporter.service` 到 `/etc/systemd/system/` 并启用。服务复用本机 Podman socket，指标地址只监听 `127.0.0.1:9882`。将 `podman.alloy` 的配置并入现有 Alloy 配置，保持 `instance` 与 Quantum 的 `Grafana.Instance` 一致，先通过 `alloy validate`，再重载 Alloy。配置复用已有的 `prometheus.remote_write.metrics_service`。
 
 Quantum 通过 `job="integrations/podman"` 查询容器清单、状态、CPU 和内存。CPU 百分比按单核计，内存按该容器内存上限计。容器指标暂不可用时 Expanded 显示 `PODMAN DATA UNAVAILABLE`，Card 仍可刷新宿主机指标。
+
+## 融合三环 Widget
+
+新版使用 `GET /api/widget/server/v2`，旧版 Widget 继续使用 `/api/widget/server`。新版返回可直接绑定的中文文字与 PNG。每个视图的图片尺寸由 EvenWidgets 的布局声明。
+
+- 宿主机网络速率为 `Cockpit.NetworkDevice` 对应网卡最近一分钟的收发速率。生产网卡为 `eth0`。
+- 容器 CPU 百分比为容器消耗的 CPU 时间速率除以宿主机逻辑 CPU 数，绘制范围为 0–100%。容器内环计算内存占用字节数除以宿主机物理内存，文字显示实际占用量。
+- `Cockpit.CPUWarning`、`MemoryWarning`、`DiskWarning` 默认均为 85。默认超过 120 秒的宿主机可用性样本视为过期。新版在上游查询失败时仍返回状态 JSON，以便手机清除已过期的数据。
+- 只有采样发现同一容器 ID 在最近两分钟内退出并恢复运行，才在刷新时显示重启图标。采样间隔内完成的重启和换 ID 的重建可能跳过该状态。
+- 新版复用现有 Alloy 和 Podman 指标。Expanded 优先显示已停止的容器，最多三项，超出数量在标题区标出。

@@ -28,7 +28,7 @@ var grafanaHTTP = &http.Client{
 	},
 }
 
-func grafanaSnapshot(ctx context.Context, settings config.GrafanaConfig) (serverSnapshot, error) {
+func grafanaSnapshot(ctx context.Context, settings config.GrafanaConfig, cockpit *config.CockpitConfig) (serverSnapshot, error) {
 	var snapshot serverSnapshot
 	base, err := url.Parse(settings.QueryURL)
 	if err != nil || base.Scheme != "https" || base.Hostname() == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
@@ -65,7 +65,7 @@ func grafanaSnapshot(ctx context.Context, settings config.GrafanaConfig) (server
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			values, err := metrics.query(ctx, query.expression, at, i == 0)
+			values, err := metrics.query(ctx, query.expression, at, i == 0 && cockpit == nil)
 			if err != nil {
 				failures[i] = fmt.Errorf("Grafana %s: %w", query.name, err)
 				return
@@ -79,17 +79,24 @@ func grafanaSnapshot(ctx context.Context, settings config.GrafanaConfig) (server
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		containers, err := metrics.podman(ctx, instance, at)
+		containers, err := metrics.podman(ctx, instance, at, cockpit != nil)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("widget Podman query: %v", err)
 			return
 		}
 		snapshot.Containers = containers
 	}()
+	if cockpit != nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			snapshot.Host = metrics.hostTelemetry(ctx, host, cockpit.NetworkDevice, at)
+		}()
+	}
 	wg.Wait()
 	for _, failure := range failures {
 		if failure != nil {
-			return serverSnapshot{}, failure
+			return snapshot, failure
 		}
 	}
 	return snapshot, nil

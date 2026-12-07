@@ -18,6 +18,7 @@ type serverSnapshot struct {
 	Disk       float64
 	History    []float64
 	Containers []podmanContainer
+ Host hostTelemetry
 }
 
 type ServerWidgetLogic struct {
@@ -33,7 +34,7 @@ func (l *ServerWidgetLogic) ServerWidget() (*types.ServerWidgetRes, error) {
 	if l.grafana == nil {
 		return nil, fmt.Errorf("Grafana Cloud query settings are missing")
 	}
-	snapshot, err := grafanaSnapshot(l.ctx, *l.grafana)
+	snapshot, err := grafanaSnapshot(l.ctx, *l.grafana, nil)
 	if err != nil {
 		return nil, err
 	}

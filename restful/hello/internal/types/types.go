@@ -7,6 +7,26 @@ type AssetReq struct {
 	File string `path:"file"`
 }
 
+type DashboardWidgetRes struct {
+	Online        string `json:"online"`
+	PodmanCount   string `json:"podmanCount"`
+	Network       string `json:"network"`
+	ExpandedCount string `json:"expandedCount"`
+	Rings         []byte `json:"rings"`
+	LegendDots    []byte `json:"legendDots"`
+	Percentages   []byte `json:"percentages"`
+	PodmanIcons   []byte `json:"podmanIcons"`
+	Name1         string `json:"name1"`
+	Detail1       string `json:"detail1"`
+	Container1    []byte `json:"container1"`
+	Name2         string `json:"name2"`
+	Detail2       string `json:"detail2"`
+	Container2    []byte `json:"container2"`
+	Name3         string `json:"name3"`
+	Detail3       string `json:"detail3"`
+	Container3    []byte `json:"container3"`
+}
+
 type Req struct {
 	FirstName string `path:"firstName"`
 	LastName  string `form:"lastName"`
