@@ -12,11 +12,12 @@ import (
 )
 
 type serverSnapshot struct {
-	At      time.Time
-	CPU     float64
-	Memory  float64
-	Disk    float64
-	History []float64
+	At         time.Time
+	CPU        float64
+	Memory     float64
+	Disk       float64
+	History    []float64
+	Containers []podmanContainer
 }
 
 type ServerWidgetLogic struct {
@@ -70,5 +71,39 @@ func renderCockpit(snapshot serverSnapshot) (*types.ServerWidgetRes, error) {
 		return nil, err
 	}
 
+	if len(snapshot.Containers) == 0 {
+		return response, nil
+	}
+	stopped := 0
+	for _, container := range snapshot.Containers {
+		if container.Status == "STOPPED" {
+			stopped++
+		}
+	}
+	response.ContainerSummary = fmt.Sprintf("%d STOPPED / %d TOTAL", stopped, len(snapshot.Containers))
+	slots := []struct {
+		name, status *string
+		image        *[]byte
+	}{
+		{&response.Name1, &response.Status1, &response.Container1},
+		{&response.Name2, &response.Status2, &response.Container2},
+		{&response.Name3, &response.Status3, &response.Container3},
+	}
+	if extra := len(snapshot.Containers) - len(slots); extra > 0 {
+		response.ContainerSummary += fmt.Sprintf("  +%d MORE", extra)
+	}
+	for i, container := range snapshot.Containers[:min(len(slots), len(snapshot.Containers))] {
+		image, err := render.Container(container.Status, container.CPU, container.Memory)
+		if err != nil {
+			return nil, err
+		}
+		name := []rune(container.Name)
+		if len(name) > 12 {
+			name = append(name[:11], '…')
+		}
+		card := types.ServerContainer{Name: string(name), Status: container.Status, Image: image}
+		response.Containers = append(response.Containers, card)
+		*slots[i].name, *slots[i].status, *slots[i].image = card.Name, card.Status, card.Image
+	}
 	return response, nil
 }

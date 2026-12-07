@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zeromicro/go-zero/core/logx"
+
 	"Quantum/restful/hello/internal/config"
 )
 
@@ -74,6 +76,16 @@ func grafanaSnapshot(ctx context.Context, settings config.GrafanaConfig) (server
 			}
 		}()
 	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		containers, err := metrics.podman(ctx, instance, at)
+		if err != nil {
+			logx.WithContext(ctx).Errorf("widget Podman query: %v", err)
+			return
+		}
+		snapshot.Containers = containers
+	}()
 	wg.Wait()
 	for _, failure := range failures {
 		if failure != nil {
@@ -94,40 +106,14 @@ func (m grafanaMetrics) query(ctx context.Context, expr string, at time.Time, hi
 	} else {
 		params.Set("time", strconv.FormatInt(at.Unix(), 10))
 	}
-	endpoint := m.endpoint.JoinPath("api", "v1", queryPath)
-	endpoint.RawQuery = params.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	rows, err := m.series(ctx, queryPath, resultType, params)
 	if err != nil {
-		return nil, fmt.Errorf("could not build query request")
+		return nil, err
 	}
-	req.SetBasicAuth(m.user, m.token)
-
-	resp, err := grafanaHTTP.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("query request failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("query returned HTTP %d", resp.StatusCode)
-	}
-	var payload struct {
-		Status string
-		Data   struct {
-			ResultType string
-			Result     []struct {
-				Value  []json.RawMessage
-				Values [][]json.RawMessage
-			}
-		}
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, fmt.Errorf("invalid query response")
-	}
-	if payload.Status != "success" || payload.Data.ResultType != resultType || len(payload.Data.Result) != 1 {
+	if len(rows) != 1 {
 		return nil, fmt.Errorf("expected one matching metric series")
 	}
-
-	result := payload.Data.Result[0]
+	result := rows[0]
 	samples := result.Values
 	if !history {
 		samples = [][]json.RawMessage{result.Value}
@@ -157,4 +143,43 @@ func (m grafanaMetrics) query(ctx context.Context, expr string, at time.Time, hi
 		values[i], values[j] = values[j], values[i]
 	}
 	return values, nil
+}
+
+type grafanaSeries struct {
+	Metric map[string]string
+	Value  []json.RawMessage
+	Values [][]json.RawMessage
+}
+
+func (m grafanaMetrics) series(ctx context.Context, queryPath, resultType string, params url.Values) ([]grafanaSeries, error) {
+	endpoint := m.endpoint.JoinPath("api", "v1", queryPath)
+	endpoint.RawQuery = params.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	if err != nil {
+		return nil, fmt.Errorf("could not build query request")
+	}
+	req.SetBasicAuth(m.user, m.token)
+
+	resp, err := grafanaHTTP.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("query request failed")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("query returned HTTP %d", resp.StatusCode)
+	}
+	var payload struct {
+		Status string
+		Data   struct {
+			ResultType string
+			Result     []grafanaSeries
+		}
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("invalid query response")
+	}
+	if payload.Status != "success" || payload.Data.ResultType != resultType {
+		return nil, fmt.Errorf("unexpected Grafana query response")
+	}
+	return payload.Data.Result, nil
 }

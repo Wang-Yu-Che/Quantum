@@ -32,6 +32,15 @@ type ServerWidgetRes struct {
 	History          []byte            `json:"history"`
 	Containers       []ServerContainer `json:"containers"`
 	ContainerSummary string            `json:"containerSummary"`
+	Name1            string            `json:"name1,optional"`
+	Status1          string            `json:"status1,optional"`
+	Container1       []byte            `json:"container1,optional"`
+	Name2            string            `json:"name2,optional"`
+	Status2          string            `json:"status2,optional"`
+	Container2       []byte            `json:"container2,optional"`
+	Name3            string            `json:"name3,optional"`
+	Status3          string            `json:"status3,optional"`
+	Container3       []byte            `json:"container3,optional"`
 }
 
 type WidgetPeriod struct {

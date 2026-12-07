@@ -103,3 +103,43 @@ func Sparkline(history []float64) ([]byte, error) {
 	}
 	return p.png()
 }
+
+func Container(status string, cpu, memory *float64) ([]byte, error) {
+	p := newPanel()
+	for _, x := range []int{2, 97} {
+		p.line(x, 10, x, 90, grid)
+	}
+	if status != "RUNNING" {
+		for degree := range 360 {
+			angle := float64(degree) * math.Pi / 180
+			p.SetGray(50+int(math.Round(16*math.Cos(angle))), 40+int(math.Round(16*math.Sin(angle))), mid)
+		}
+		p.line(42, 32, 58, 48, lit)
+		p.line(58, 32, 42, 48, lit)
+		p.text(50, 77, status, lit)
+		return p.png()
+	}
+	p.meter(25, "CPU", cpu)
+	p.meter(59, "RAM", memory)
+	return p.png()
+}
+
+func (p panel) meter(y int, label string, percent *float64) {
+	value := "--"
+	filled := 0
+	if percent != nil {
+		value = fmt.Sprintf("%.0f%%", *percent)
+		filled = int(math.Round(min(*percent, 100) / 10))
+	}
+	p.text(22, y, label, mid)
+	p.text(72, y, value, lit)
+	for i := range 10 {
+		shade := grid
+		if i < filled {
+			shade = lit
+		}
+		for row := y + 6; row < y+15; row++ {
+			p.line(10+i*8, row, 15+i*8, row, shade)
+		}
+	}
+}

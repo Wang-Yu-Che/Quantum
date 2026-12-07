@@ -1,0 +1,25 @@
+prometheus.scrape "quantum_podman" {
+  targets = [{
+    "__address__" = "127.0.0.1:9882",
+    "instance" = "iZuf6hxfwmqynqtosxi83pZ",
+  }]
+  job_name = "integrations/podman"
+  scrape_interval = "15s"
+  forward_to = [prometheus.relabel.quantum_podman.receiver]
+}
+
+prometheus.relabel "quantum_podman" {
+  forward_to = [prometheus.remote_write.metrics_service.receiver]
+
+  rule {
+    source_labels = ["__name__"]
+    regex = "podman_container_(info|state|cpu_seconds_total|mem_usage_bytes|mem_limit_bytes)"
+    action = "keep"
+  }
+
+  rule {
+    source_labels = ["name"]
+    regex = "quantum-podman-exporter"
+    action = "drop"
+  }
+}
