@@ -115,6 +115,11 @@ type WeatherWidgetRes struct {
 	SunMetrics       string       `json:"sunMetrics"`
 	MetricIcons      []byte       `json:"metricIcons"`
 	SunIcons         []byte       `json:"sunIcons"`
+	CardIcon         []byte       `json:"cardIcon"`
+	Wind             string       `json:"wind"`
+	Humidity         string       `json:"humidity"`
+	WindIcon         []byte       `json:"windIcon"`
+	HumidityIcon     []byte       `json:"humidityIcon"`
 }
 
 type WidgetPeriod struct {

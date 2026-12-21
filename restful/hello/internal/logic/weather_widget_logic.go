@@ -163,6 +163,20 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 	if err != nil {
 		return nil, err
 	}
+	result.Wind = fmt.Sprintf("%s %s级", now.Now.WindDir, now.Now.WindScale)
+	result.Humidity = now.Now.Humidity + "%"
+	result.CardIcon, err = render.WeatherFitIcon(result.Icon, 100)
+	if err != nil {
+		return nil, err
+	}
+	result.WindIcon, err = render.WeatherNamedIcon("wind", 32)
+	if err != nil {
+		return nil, err
+	}
+	result.HumidityIcon, err = render.WeatherNamedIcon("raindrop-line", 32)
+	if err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 

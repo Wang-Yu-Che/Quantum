@@ -106,6 +106,24 @@ func drawMeteocon(dst *image.NRGBA, data []byte, target image.Rectangle) error {
 	return nil
 }
 
+func WeatherFitIcon(data []byte, size int) ([]byte, error) {
+	img := image.NewNRGBA(image.Rect(0, 0, size, size))
+	if err := drawMeteocon(img, data, image.Rect(2, 2, size-2, size-2)); err != nil {
+		return nil, err
+	}
+	var buffer bytes.Buffer
+	err := png.Encode(&buffer, img)
+	return buffer.Bytes(), err
+}
+
+func WeatherNamedIcon(name string, size int) ([]byte, error) {
+	data, err := weatherIcons.ReadFile("meteocons/" + name + ".png")
+	if err != nil {
+		return nil, err
+	}
+	return WeatherFitIcon(data, size)
+}
+
 func WeatherSmallIcons(first, second string) ([]byte, error) {
 	img := image.NewNRGBA(image.Rect(0, 0, 24, 56))
 	for i, name := range []string{first, second} {
