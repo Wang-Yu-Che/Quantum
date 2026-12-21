@@ -36,6 +36,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodGet,
+				Path:    "/api/widget/weather",
+				Handler: WeatherWidgetHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
 				Path:    "/assets/:file",
 				Handler: AssetHandler(serverCtx),
 			},

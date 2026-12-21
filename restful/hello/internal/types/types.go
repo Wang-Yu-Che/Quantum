@@ -63,6 +63,55 @@ type ServerWidgetRes struct {
 	Container3       []byte            `json:"container3,optional"`
 }
 
+type WeatherDay struct {
+	Date     string `json:"date"`
+	Weekday  string `json:"weekday"`
+	Text     string `json:"text"`
+	IconCode string `json:"iconCode"`
+	Icon     []byte `json:"icon"`
+	MinTemp  string `json:"minTemp"`
+	MaxTemp  string `json:"maxTemp"`
+	Sunrise  string `json:"sunrise"`
+	Sunset   string `json:"sunset"`
+	Detail   string `json:"detail"`
+}
+
+type WeatherWidgetReq struct {
+	Location string `form:"location,optional"`
+}
+
+type WeatherWidgetRes struct {
+	Location         string       `json:"location"`
+	UpdatedAt        string       `json:"updatedAt"`
+	Temperature      string       `json:"temperature"`
+	FeelsLike        string       `json:"feelsLike"`
+	Condition        string       `json:"condition"`
+	IconCode         string       `json:"iconCode"`
+	Icon             []byte       `json:"icon"`
+	Today            WeatherDay   `json:"today"`
+	Forecast         []WeatherDay `json:"forecast"`
+	Details          string       `json:"details"`
+	SunTimes         string       `json:"sunTimes"`
+	SunriseIcon      []byte       `json:"sunriseIcon"`
+	SunsetIcon       []byte       `json:"sunsetIcon"`
+	TemperatureImage []byte       `json:"temperatureImage"`
+	DateRange        string       `json:"dateRange"`
+	Range            string       `json:"range"`
+	Summary          string       `json:"summary"`
+	Trend            string       `json:"trend"`
+	Day1             string       `json:"day1"`
+	Day2             string       `json:"day2"`
+	Day3             string       `json:"day3"`
+	Day4             string       `json:"day4"`
+	Day5             string       `json:"day5"`
+	Day6             string       `json:"day6"`
+	Day7             string       `json:"day7"`
+	Chart1           []byte       `json:"chart1"`
+	Chart2           []byte       `json:"chart2"`
+	Chart3           []byte       `json:"chart3"`
+	Chart4           []byte       `json:"chart4"`
+}
+
 type WidgetPeriod struct {
 	Text    string `json:"text"`
 	Percent string `json:"percent"`

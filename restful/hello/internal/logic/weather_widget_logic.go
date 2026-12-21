@@ -1,0 +1,182 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"Quantum/restful/hello/internal/config"
+	"Quantum/restful/hello/internal/render"
+	"Quantum/restful/hello/internal/svc"
+	"Quantum/restful/hello/internal/types"
+)
+
+var (
+	ErrWeatherLocation    = errors.New("weather location is required")
+	ErrWeatherUnavailable = errors.New("weather service unavailable")
+	weatherHTTP           = &http.Client{
+		Timeout: 2500 * time.Millisecond,
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+)
+
+type WeatherWidgetLogic struct {
+	ctx      context.Context
+	settings *config.WeatherConfig
+}
+
+func NewWeatherWidgetLogic(ctx context.Context, svcCtx *svc.ServiceContext) *WeatherWidgetLogic {
+	return &WeatherWidgetLogic{ctx: ctx, settings: svcCtx.Config.Weather}
+}
+
+type weatherNow struct {
+	ObsTime, Temp, FeelsLike, Icon, Text, WindDir, WindScale, Humidity, Precip, Pressure, Vis string
+}
+
+type weatherDaily struct {
+	FxDate, Sunrise, Sunset, TempMax, TempMin, IconDay, TextDay, IconNight, TextNight string
+	WindDirDay, WindScaleDay, Humidity, Precip, UVIndex                               string
+}
+
+type weatherResponse struct {
+	Code, UpdateTime string
+	Now              weatherNow
+	Daily            []weatherDaily
+}
+
+func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.WeatherWidgetRes, error) {
+	if l.settings == nil || l.settings.APIKey == "" {
+		return nil, ErrWeatherUnavailable
+	}
+	location := strings.TrimSpace(req.Location)
+	if location == "" {
+		location = strings.TrimSpace(l.settings.Location)
+	}
+	if location == "" {
+		return nil, ErrWeatherLocation
+	}
+	host, err := url.Parse(l.settings.APIHost)
+	if err != nil || host.Scheme != "https" || host.Hostname() == "" || host.User != nil || host.RawQuery != "" || host.Fragment != "" || (host.Path != "" && host.Path != "/") {
+		return nil, ErrWeatherUnavailable
+	}
+	var now, daily weatherResponse
+	var nowErr, dailyErr error
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() { defer wg.Done(); nowErr = l.fetch(host, "now", location, &now) }()
+	go func() { defer wg.Done(); dailyErr = l.fetch(host, "7d", location, &daily) }()
+	wg.Wait()
+	if nowErr != nil || dailyErr != nil || len(daily.Daily) != 7 || now.Now.ObsTime == "" {
+		return nil, ErrWeatherUnavailable
+	}
+
+	result := &types.WeatherWidgetRes{
+		Location: location, UpdatedAt: now.Now.ObsTime, Temperature: now.Now.Temp + "°",
+		FeelsLike: now.Now.FeelsLike + "°", Condition: now.Now.Text, IconCode: now.Now.Icon,
+		Details: fmt.Sprintf("体感 %s°\n%s %s级\n湿度 %s%% · 降水 %s mm\n气压 %s hPa · 能见度 %s km\n紫外线 %s",
+			now.Now.FeelsLike, now.Now.WindDir, now.Now.WindScale, now.Now.Humidity, now.Now.Precip, now.Now.Pressure, now.Now.Vis, daily.Daily[0].UVIndex),
+	}
+	result.Icon, err = render.WeatherIcon(now.Now.Icon)
+	if err != nil {
+		return nil, err
+	}
+	result.SunriseIcon, err = render.SunIcon(true)
+	if err != nil {
+		return nil, err
+	}
+	result.SunsetIcon, err = render.SunIcon(false)
+	if err != nil {
+		return nil, err
+	}
+	for _, day := range daily.Daily {
+		date, err := time.Parse(time.DateOnly, day.FxDate)
+		if err != nil {
+			return nil, ErrWeatherUnavailable
+		}
+		icon, err := render.WeatherIcon(day.IconDay)
+		if err != nil {
+			return nil, err
+		}
+		result.Forecast = append(result.Forecast, types.WeatherDay{
+			Date: day.FxDate, Weekday: []string{"周日", "周一", "周二", "周三", "周四", "周五", "周六"}[date.Weekday()],
+			Text: day.TextDay, IconCode: day.IconDay, Icon: icon,
+			MinTemp: day.TempMin + "°", MaxTemp: day.TempMax + "°",
+			Sunrise: day.Sunrise, Sunset: day.Sunset,
+			Detail: fmt.Sprintf("%s  %s°/%s°\n夜间 %s · %s %s级\n湿度 %s%% · 降水 %s mm", day.TextDay, day.TempMin, day.TempMax, day.TextNight, day.WindDirDay, day.WindScaleDay, day.Humidity, day.Precip),
+		})
+	}
+	result.Today = result.Forecast[0]
+	result.Range = "最低 " + result.Today.MinTemp + " / 最高 " + result.Today.MaxTemp
+	result.Summary = fmt.Sprintf("体感 %s° · %s %s级\n湿度 %s%% · 紫外线 %s", now.Now.FeelsLike, now.Now.WindDir, now.Now.WindScale, now.Now.Humidity, daily.Daily[0].UVIndex)
+	result.TemperatureImage, err = render.WeatherTemperature(result.Temperature)
+	if err != nil {
+		return nil, err
+	}
+	first, _ := time.Parse(time.DateOnly, result.Forecast[0].Date)
+	last, _ := time.Parse(time.DateOnly, result.Forecast[6].Date)
+	result.DateRange = first.Format("01.02") + "–" + last.Format("01.02")
+	days := []*string{&result.Day1, &result.Day2, &result.Day3, &result.Day4, &result.Day5, &result.Day6, &result.Day7}
+	var points [7]render.ForecastPoint
+	for i, day := range daily.Daily {
+		high, highErr := strconv.Atoi(day.TempMax)
+		low, lowErr := strconv.Atoi(day.TempMin)
+		if highErr != nil || lowErr != nil {
+			return nil, ErrWeatherUnavailable
+		}
+		points[i] = render.ForecastPoint{Icon: result.Forecast[i].Icon, High: high, Low: low}
+		*days[i] = result.Forecast[i].Weekday
+		if i == 0 {
+			*days[i] = "今天"
+		}
+		if i > 0 && result.Trend == "" {
+			previous := points[i-1].High
+			if high <= previous-3 {
+				result.Trend = *days[i] + "降温 · " + day.TextDay
+			} else if strings.Contains(day.TextDay, "雨") {
+				result.Trend = *days[i] + " · " + day.TextDay
+			}
+		}
+	}
+	charts, err := render.WeatherChart(points)
+	if err != nil {
+		return nil, err
+	}
+	result.Chart1, result.Chart2, result.Chart3, result.Chart4 = charts[0], charts[1], charts[2], charts[3]
+	result.SunTimes = fmt.Sprintf("日出 %s  日落 %s", result.Today.Sunrise, result.Today.Sunset)
+	return result, nil
+}
+
+func (l *WeatherWidgetLogic) fetch(host *url.URL, path, location string, result *weatherResponse) error {
+	endpoint := host.JoinPath("v7", "weather", path)
+	endpoint.RawQuery = url.Values{"location": {location}, "lang": {"zh"}, "unit": {"m"}}.Encode()
+	req, err := http.NewRequestWithContext(l.ctx, http.MethodGet, endpoint.String(), nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-QW-Api-Key", l.settings.APIKey)
+	req.Header.Set("Accept", "application/json")
+	response, err := weatherHTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return ErrWeatherUnavailable
+	}
+	if err := json.NewDecoder(response.Body).Decode(result); err != nil {
+		return err
+	}
+	if result.Code != "200" {
+		return ErrWeatherUnavailable
+	}
+	return nil
+}

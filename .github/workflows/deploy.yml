@@ -49,6 +49,7 @@ jobs:
         shell: bash
         env:
           GRAFANA_READ_TOKEN: ${{ secrets.GRAFANA_READ_TOKEN }}
+          QWEATHER_API_KEY: ${{ secrets.QWEATHER_API_KEY }}
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
         run: |
@@ -75,7 +76,12 @@ jobs:
           placeholder = '  Token: ""'
           if config.splitlines().count(placeholder) != 1:
               raise SystemExit("Expected exactly one empty Grafana Token field")
-          print(config.replace(placeholder, "  Token: " + json.dumps(os.environ["GRAFANA_READ_TOKEN"])).rstrip())
+          config = config.replace(placeholder, "  Token: " + json.dumps(os.environ["GRAFANA_READ_TOKEN"]))
+          weather_placeholder = '  APIKey: ""'
+          if config.splitlines().count(weather_placeholder) != 1:
+              raise SystemExit("Expected exactly one empty Weather APIKey field")
+          config = config.replace(weather_placeholder, "  APIKey: " + json.dumps(os.environ["QWEATHER_API_KEY"]))
+          print(config.rstrip())
           PYTHON
 
       - name: deploy

@@ -17,3 +17,8 @@ Cockpit:
   MemoryWarning: 85
   DiskWarning: 85
   StaleSeconds: 120
+
+Weather:
+  APIHost: https://mu3mdcejka.re.qweatherapi.com
+  APIKey: ""
+  Location: ""
