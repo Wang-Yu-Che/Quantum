@@ -126,6 +126,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 	result.DateRange = first.Format("01.02") + "–" + last.Format("01.02")
 	days := []*string{&result.Day1, &result.Day2, &result.Day3, &result.Day4, &result.Day5, &result.Day6, &result.Day7}
 	columns := []*string{&result.Column1, &result.Column2, &result.Column3, &result.Column4, &result.Column5, &result.Column6, &result.Column7}
+	calendarDays := []*string{&result.CalendarDay1, &result.CalendarDay2, &result.CalendarDay3, &result.CalendarDay4, &result.CalendarDay5, &result.CalendarDay6, &result.CalendarDay7}
 	var points [7]render.ForecastPoint
 	for i, day := range daily.Daily {
 		high, highErr := strconv.Atoi(day.TempMax)
@@ -139,6 +140,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 			*days[i] = "今天"
 		}
 		*columns[i] = fmt.Sprintf("%s\n↑%d°\n\n\n\n\n↓%d°", *days[i], high, low)
+		*calendarDays[i] = fmt.Sprintf("%s\n\n\n%d°\n%d°", *days[i], high, low)
 		if i > 0 && result.Trend == "" {
 			previous := points[i-1].High
 			if high <= previous-3 {
@@ -163,6 +165,21 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		return nil, err
 	}
 	result.WideChart1, result.WideChart2, result.WideChart3, result.WideChart4 = wideCharts[0], wideCharts[1], wideCharts[2], wideCharts[3]
+	calendarIcons, err := render.WeatherCalendarIcons(points)
+	if err != nil {
+		return nil, err
+	}
+	result.CalendarIcon1, result.CalendarIcon2, result.CalendarIcon3, result.CalendarIcon4 = calendarIcons[0], calendarIcons[1], calendarIcons[2], calendarIcons[3]
+	lowest := 0
+	for i := 1; i < len(points); i++ {
+		if points[i].Low < points[lowest].Low {
+			lowest = i
+		}
+	}
+	result.CalendarSummary = fmt.Sprintf("%s最低 %d°", *days[lowest], points[lowest].Low)
+	if result.Trend != "" {
+		result.CalendarSummary = result.Trend + " · " + result.CalendarSummary
+	}
 	result.SunTimes = fmt.Sprintf("日出 %s  日落 %s", result.Today.Sunrise, result.Today.Sunset)
 	result.CompactRange = fmt.Sprintf("↑ %s   ↓ %s", result.Today.MaxTemp, result.Today.MinTemp)
 	result.WeatherMetrics = fmt.Sprintf("%s %s级\n%s%%", now.Now.WindDir, now.Now.WindScale, now.Now.Humidity)

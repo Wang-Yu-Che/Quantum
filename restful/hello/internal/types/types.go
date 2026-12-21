@@ -135,6 +135,18 @@ type WeatherWidgetRes struct {
 	WideChart2       []byte       `json:"wideChart2"`
 	WideChart3       []byte       `json:"wideChart3"`
 	WideChart4       []byte       `json:"wideChart4"`
+	CalendarDay1     string       `json:"calendarDay1"`
+	CalendarDay2     string       `json:"calendarDay2"`
+	CalendarDay3     string       `json:"calendarDay3"`
+	CalendarDay4     string       `json:"calendarDay4"`
+	CalendarDay5     string       `json:"calendarDay5"`
+	CalendarDay6     string       `json:"calendarDay6"`
+	CalendarDay7     string       `json:"calendarDay7"`
+	CalendarIcon1    []byte       `json:"calendarIcon1"`
+	CalendarIcon2    []byte       `json:"calendarIcon2"`
+	CalendarIcon3    []byte       `json:"calendarIcon3"`
+	CalendarIcon4    []byte       `json:"calendarIcon4"`
+	CalendarSummary  string       `json:"calendarSummary"`
 }
 
 type WidgetPeriod struct {
