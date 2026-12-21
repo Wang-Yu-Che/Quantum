@@ -38,28 +38,43 @@ func WeatherTemperature(label string) ([]byte, error) {
 }
 
 func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
-	return weatherChart(points, false)
+	return weatherChart(points, false, false)
 }
 
 func WeatherTrendChart(points [7]ForecastPoint) ([4][]byte, error) {
-	return weatherChart(points, true)
+	return weatherChart(points, true, false)
 }
 
-func weatherChart(points [7]ForecastPoint, nativeLabels bool) ([4][]byte, error) {
+func WeatherWideChart(points [7]ForecastPoint) ([4][]byte, error) {
+	return weatherChart(points, true, true)
+}
+
+func weatherChart(points [7]ForecastPoint, nativeLabels, wide bool) ([4][]byte, error) {
 	var result [4][]byte
-	chart := image.NewNRGBA(image.Rect(0, 0, 400, 100))
+	width := 400
+	tileStarts := [4]int{0, 100, 200, 300}
+	firstCenter, spacing := 28.0, 57.0
+	if wide {
+		width = 576
+		tileStarts = [4]int{38, 198, 358, 476}
+		firstCenter, spacing = 48, 80
+	}
+	chart := image.NewNRGBA(image.Rect(0, 0, width, 100))
 	highMin, highMax, lowMin, lowMax := points[0].High, points[0].High, points[0].Low, points[0].Low
 	for _, point := range points {
 		highMin, highMax = min(highMin, point.High), max(highMax, point.High)
 		lowMin, lowMax = min(lowMin, point.Low), max(lowMax, point.Low)
 	}
 	var highY, lowY [7]float64
-	xPosition := func(i int) float64 { return 28 + 57*float64(i) }
+	xPosition := func(i int) float64 { return firstCenter + spacing*float64(i) }
 	for i, point := range points {
 		x := int(xPosition(i))
 		iconBounds := image.Rect(x-17, 0, x+17, 28)
 		if nativeLabels {
 			iconBounds = image.Rect(x-22, 0, x+22, 39)
+		}
+		if wide {
+			iconBounds = image.Rect(x-9, 0, x+9, 26)
 		}
 		if err := drawMeteocon(chart, point.Icon, iconBounds); err != nil {
 			return result, err
@@ -69,6 +84,10 @@ func weatherChart(points [7]ForecastPoint, nativeLabels bool) ([4][]byte, error)
 		if nativeLabels {
 			highY[i] = 66 - 19*float64(point.High-highMin)/float64(max(1, highMax-highMin))
 			lowY[i] = 96 - 20*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
+			if wide {
+				highY[i] = 59 - 29*float64(point.High-highMin)/float64(max(1, highMax-highMin))
+				lowY[i] = 96 - 27*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
+			}
 		}
 	}
 	highStroke, lowStroke := 2.0, 1.5
@@ -95,7 +114,7 @@ func weatherChart(points [7]ForecastPoint, nativeLabels bool) ([4][]byte, error)
 	}
 	for i := range result {
 		var buffer bytes.Buffer
-		if err := png.Encode(&buffer, chart.SubImage(image.Rect(i*100, 0, (i+1)*100, 100))); err != nil {
+		if err := png.Encode(&buffer, chart.SubImage(image.Rect(tileStarts[i], 0, tileStarts[i]+100, 100))); err != nil {
 			return result, err
 		}
 		result[i] = buffer.Bytes()

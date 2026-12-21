@@ -131,6 +131,10 @@ type WeatherWidgetRes struct {
 	TrendChart2      []byte       `json:"trendChart2"`
 	TrendChart3      []byte       `json:"trendChart3"`
 	TrendChart4      []byte       `json:"trendChart4"`
+	WideChart1       []byte       `json:"wideChart1"`
+	WideChart2       []byte       `json:"wideChart2"`
+	WideChart3       []byte       `json:"wideChart3"`
+	WideChart4       []byte       `json:"wideChart4"`
 }
 
 type WidgetPeriod struct {

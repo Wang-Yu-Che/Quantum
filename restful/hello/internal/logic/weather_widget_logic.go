@@ -158,6 +158,11 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		return nil, err
 	}
 	result.TrendChart1, result.TrendChart2, result.TrendChart3, result.TrendChart4 = trendCharts[0], trendCharts[1], trendCharts[2], trendCharts[3]
+	wideCharts, err := render.WeatherWideChart(points)
+	if err != nil {
+		return nil, err
+	}
+	result.WideChart1, result.WideChart2, result.WideChart3, result.WideChart4 = wideCharts[0], wideCharts[1], wideCharts[2], wideCharts[3]
 	result.SunTimes = fmt.Sprintf("日出 %s  日落 %s", result.Today.Sunrise, result.Today.Sunset)
 	result.CompactRange = fmt.Sprintf("↑ %s   ↓ %s", result.Today.MaxTemp, result.Today.MinTemp)
 	result.WeatherMetrics = fmt.Sprintf("%s %s级\n%s%%", now.Now.WindDir, now.Now.WindScale, now.Now.Humidity)
