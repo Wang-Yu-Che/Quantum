@@ -196,15 +196,20 @@ func drawWeatherText(img *image.NRGBA, text string, x, baseline, size int, shade
 
 // WeatherCalendarIcons groups seven evenly spaced icons into four widget tiles.
 func WeatherCalendarIcons(points [7]ForecastPoint) ([4][]byte, error) {
-	return weatherCalendarIcons(points, false)
+	return weatherCalendarIcons(points, false, false)
 }
 
 // WeatherCalendarLowIcons also draws the minimum temperature at 55% brightness.
 func WeatherCalendarLowIcons(points [7]ForecastPoint) ([4][]byte, error) {
-	return weatherCalendarIcons(points, true)
+	return weatherCalendarIcons(points, true, false)
 }
 
-func weatherCalendarIcons(points [7]ForecastPoint, includeLow bool) ([4][]byte, error) {
+// WeatherCalendarTiles draws the icon and both temperature rows in the same bitmap.
+func WeatherCalendarTiles(points [7]ForecastPoint) ([4][]byte, error) {
+	return weatherCalendarIcons(points, true, true)
+}
+
+func weatherCalendarIcons(points [7]ForecastPoint, includeLow, includeHigh bool) ([4][]byte, error) {
 	var result [4][]byte
 	tileStarts := [4]int{48, 200, 352, 476}
 	for tile, start := range tileStarts {
@@ -235,6 +240,9 @@ func weatherCalendarIcons(points [7]ForecastPoint, includeLow bool) ([4][]byte, 
 			for i, point := range points {
 				center := 60 + 76*i - start
 				if center >= 12 && center <= 88 {
+					if includeHigh {
+						drawWeatherText(bold, fmt.Sprintf("%d°", point.High), center, 71, 20, 255)
+					}
 					drawWeatherText(bold, fmt.Sprintf("%d°", point.Low), center, 99, 20, 140)
 				}
 			}

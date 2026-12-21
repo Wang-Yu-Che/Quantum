@@ -158,6 +158,10 @@ type WeatherWidgetRes struct {
 	CalendarLowIcon2 []byte       `json:"calendarLowIcon2"`
 	CalendarLowIcon3 []byte       `json:"calendarLowIcon3"`
 	CalendarLowIcon4 []byte       `json:"calendarLowIcon4"`
+	CalendarTile1    []byte       `json:"calendarTile1"`
+	CalendarTile2    []byte       `json:"calendarTile2"`
+	CalendarTile3    []byte       `json:"calendarTile3"`
+	CalendarTile4    []byte       `json:"calendarTile4"`
 }
 
 type WidgetPeriod struct {

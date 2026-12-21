@@ -177,6 +177,11 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		return nil, err
 	}
 	result.CalendarLowIcon1, result.CalendarLowIcon2, result.CalendarLowIcon3, result.CalendarLowIcon4 = calendarLowIcons[0], calendarLowIcons[1], calendarLowIcons[2], calendarLowIcons[3]
+	calendarTiles, err := render.WeatherCalendarTiles(points)
+	if err != nil {
+		return nil, err
+	}
+	result.CalendarTile1, result.CalendarTile2, result.CalendarTile3, result.CalendarTile4 = calendarTiles[0], calendarTiles[1], calendarTiles[2], calendarTiles[3]
 	lowest := 0
 	for i := 1; i < len(points); i++ {
 		if points[i].Low < points[lowest].Low {
