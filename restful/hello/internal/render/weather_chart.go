@@ -325,3 +325,56 @@ func weatherCalendarIcons(points [7]ForecastPoint, includeLow, includeHigh bool)
 	}
 	return result, nil
 }
+
+// WeatherHeatmapTiles displays the daily low-to-high range on one shared scale.
+func WeatherHeatmapTiles(points [7]ForecastPoint) ([4][]byte, error) {
+	var result [4][]byte
+	minimum, maximum := points[0].Low, points[0].High
+	for _, point := range points {
+		minimum = min(minimum, point.Low)
+		maximum = max(maximum, point.High)
+	}
+	const rows = 16
+	rowFor := func(temperature int) int {
+		if maximum == minimum {
+			return rows / 2
+		}
+		return int(math.Round(float64(maximum-temperature) * (rows - 1) / float64(maximum-minimum)))
+	}
+	const dotSize = 5
+	const rowPitch = 6
+	const columnPitch = 8
+	tileStarts := [4]int{43, 199, 355, 476}
+	centers := [7]int{54, 132, 210, 288, 366, 444, 522}
+	for tile, start := range tileStarts {
+		img := image.NewNRGBA(image.Rect(0, 0, 100, 100))
+		for i, center := range centers {
+			x := center - start
+			if x < 11 || x > 89 {
+				continue
+			}
+			highRow, lowRow := rowFor(points[i].High), rowFor(points[i].Low)
+			for row := 0; row < rows; row++ {
+				shade := uint8(34)
+				if row >= highRow && row <= lowRow {
+					shade = 221
+				}
+				fill := color.NRGBA{R: shade, G: shade, B: shade, A: 255}
+				for column := 0; column < 3; column++ {
+					left, top := x-10+column*columnPitch, 2+row*rowPitch
+					for dy := 0; dy < dotSize; dy++ {
+						for dx := 0; dx < dotSize; dx++ {
+							img.SetNRGBA(left+dx, top+dy, fill)
+						}
+					}
+				}
+			}
+		}
+		var buffer bytes.Buffer
+		if err := png.Encode(&buffer, img); err != nil {
+			return result, err
+		}
+		result[tile] = buffer.Bytes()
+	}
+	return result, nil
+}

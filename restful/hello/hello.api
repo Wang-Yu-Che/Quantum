@@ -171,6 +171,17 @@ type (
 		CalendarTile2 []byte `json:"calendarTile2"`
 		CalendarTile3 []byte `json:"calendarTile3"`
 		CalendarTile4 []byte `json:"calendarTile4"`
+		HeatmapDay1 string `json:"heatmapDay1"`
+		HeatmapDay2 string `json:"heatmapDay2"`
+		HeatmapDay3 string `json:"heatmapDay3"`
+		HeatmapDay4 string `json:"heatmapDay4"`
+		HeatmapDay5 string `json:"heatmapDay5"`
+		HeatmapDay6 string `json:"heatmapDay6"`
+		HeatmapDay7 string `json:"heatmapDay7"`
+		HeatmapTile1 []byte `json:"heatmapTile1"`
+		HeatmapTile2 []byte `json:"heatmapTile2"`
+		HeatmapTile3 []byte `json:"heatmapTile3"`
+		HeatmapTile4 []byte `json:"heatmapTile4"`
 	}
 )
 

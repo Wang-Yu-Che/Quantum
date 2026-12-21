@@ -128,6 +128,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 	columns := []*string{&result.Column1, &result.Column2, &result.Column3, &result.Column4, &result.Column5, &result.Column6, &result.Column7}
 	calendarDays := []*string{&result.CalendarDay1, &result.CalendarDay2, &result.CalendarDay3, &result.CalendarDay4, &result.CalendarDay5, &result.CalendarDay6, &result.CalendarDay7}
 	calendarHighDays := []*string{&result.CalendarHighDay1, &result.CalendarHighDay2, &result.CalendarHighDay3, &result.CalendarHighDay4, &result.CalendarHighDay5, &result.CalendarHighDay6, &result.CalendarHighDay7}
+	heatmapDays := []*string{&result.HeatmapDay1, &result.HeatmapDay2, &result.HeatmapDay3, &result.HeatmapDay4, &result.HeatmapDay5, &result.HeatmapDay6, &result.HeatmapDay7}
 	var points [7]render.ForecastPoint
 	for i, day := range daily.Daily {
 		high, highErr := strconv.Atoi(day.TempMax)
@@ -143,6 +144,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		*columns[i] = fmt.Sprintf("%s\n↑%d°\n\n\n\n\n↓%d°", *days[i], high, low)
 		*calendarDays[i] = fmt.Sprintf("%s\n\n\n%d°\n%d°", *days[i], high, low)
 		*calendarHighDays[i] = fmt.Sprintf("%s\n\n\n%d°", *days[i], high)
+		*heatmapDays[i] = formatHeatmapDay(*days[i], day.TextDay, high, low)
 		if i > 0 && result.Trend == "" {
 			previous := points[i-1].High
 			if high <= previous-3 {
@@ -182,6 +184,11 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		return nil, err
 	}
 	result.CalendarTile1, result.CalendarTile2, result.CalendarTile3, result.CalendarTile4 = calendarTiles[0], calendarTiles[1], calendarTiles[2], calendarTiles[3]
+	heatmapTiles, err := render.WeatherHeatmapTiles(points)
+	if err != nil {
+		return nil, err
+	}
+	result.HeatmapTile1, result.HeatmapTile2, result.HeatmapTile3, result.HeatmapTile4 = heatmapTiles[0], heatmapTiles[1], heatmapTiles[2], heatmapTiles[3]
 	lowest := 0
 	for i := 1; i < len(points); i++ {
 		if points[i].Low < points[lowest].Low {
@@ -245,4 +252,44 @@ func (l *WeatherWidgetLogic) fetch(host *url.URL, path, location string, result 
 		return ErrWeatherUnavailable
 	}
 	return nil
+}
+
+// compactWeatherCondition keeps long forecast descriptions readable in a two-character column.
+func compactWeatherCondition(condition string) string {
+	if len([]rune(condition)) <= 2 {
+		return condition
+	}
+	for _, match := range []struct{ contains, label string }{
+		{"雨夹雪", "雨雪"}, {"雷阵雨", "雷雨"}, {"雷雨", "雷雨"},
+		{"阵雨", "阵雨"}, {"暴雨", "暴雨"}, {"大雨", "大雨"},
+		{"中雨", "中雨"}, {"小雨", "小雨"}, {"暴雪", "暴雪"},
+		{"大雪", "大雪"}, {"中雪", "中雪"}, {"小雪", "小雪"},
+		{"阵雪", "阵雪"}, {"多云", "多云"}, {"沙尘", "沙尘"},
+		{"浮尘", "浮尘"}, {"雾", "雾"}, {"霾", "霾"},
+		{"雨", "有雨"}, {"雪", "有雪"},
+	} {
+		if strings.Contains(condition, match.contains) {
+			return match.label
+		}
+	}
+	return string([]rune(condition)[:2])
+}
+
+func formatHeatmapDay(day, condition string, high, low int) string {
+	center := func(label string) string {
+		width := 0
+		for _, char := range label {
+			switch {
+			case char >= '0' && char <= '9':
+				width += 11
+			case char == '°' || char == '-':
+				width += 7
+			default:
+				width += 20
+			}
+		}
+		return strings.Repeat(" ", max(0, (40-width)/10)) + label
+	}
+	return fmt.Sprintf("%s\n%s\n%s\n\n\n\n\n%s",
+		day, center(compactWeatherCondition(condition)), center(fmt.Sprintf("%d°", high)), center(fmt.Sprintf("%d°", low)))
 }
