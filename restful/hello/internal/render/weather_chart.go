@@ -20,22 +20,92 @@ type ForecastPoint struct {
 }
 
 func WeatherTemperature(label string) ([]byte, error) {
-	return cachedPNG("temperature/"+label, func() *image.NRGBA {
+	return cachedPNG("temperature-geometric-tall/"+label, func() *image.NRGBA {
 		img := image.NewNRGBA(image.Rect(0, 0, 100, 100))
-		size := 76
-		for size > 30 {
-			face, _ := opentype.NewFace(numberFont, &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingFull})
-			width := font.MeasureString(face, label).Ceil()
-			face.Close()
-			if width <= 96 {
-				break
+		glyphs := make([]temperatureGlyph, 0, len(label))
+		width := 0
+		for _, char := range label {
+			glyph, ok := temperatureGlyphs[char]
+			if !ok {
+				drawWeatherText(img, label, 50, 78, 40, 255)
+				return img
 			}
-			size -= 4
+			glyphs = append(glyphs, glyph)
+			width += glyph.width + 1
 		}
-		drawWeatherText(img, label, 50, 78, size, 255)
+		if width == 0 {
+			return img
+		}
+		width-- // Only the gaps between characters contribute to the width.
+		const height = 18
+		pitch := max(1, min(4, 96/width, 84/height))
+		dotSize := max(1, pitch-1)
+		originX := (100 - width*pitch) / 2
+		originY := (100 - height*pitch) / 2
+		white := color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+		for _, glyph := range glyphs {
+			for _, stroke := range glyph.strokes {
+				for y := stroke.Min.Y; y < stroke.Max.Y; y++ {
+					for x := stroke.Min.X; x < stroke.Max.X; x++ {
+						for dy := 0; dy < dotSize; dy++ {
+							for dx := 0; dx < dotSize; dx++ {
+								img.SetNRGBA(originX+x*pitch+dx, originY+y*pitch+dy, white)
+							}
+						}
+					}
+				}
+			}
+			originX += (glyph.width + 1) * pitch
+		}
 		return img
 	})
 }
+
+type temperatureGlyph struct {
+	width   int
+	strokes []image.Rectangle
+}
+
+// Geometric numerals constructed from horizontal, vertical and stepped strokes.
+// Each stroke occupies whole cells, so the matrix stays crisp at any dot pitch.
+var temperatureGlyphs = func() map[rune]temperatureGlyph {
+	top := image.Rect(2, 0, 11, 2)
+	middle := image.Rect(2, 8, 11, 10)
+	bottom := image.Rect(2, 16, 11, 18)
+	upperLeft := image.Rect(0, 2, 2, 8)
+	upperRight := image.Rect(11, 2, 13, 8)
+	lowerLeft := image.Rect(0, 10, 2, 16)
+	lowerRight := image.Rect(11, 10, 13, 16)
+	digit := func(strokes ...image.Rectangle) temperatureGlyph {
+		return temperatureGlyph{width: 13, strokes: strokes}
+	}
+	minus := temperatureGlyph{width: 6, strokes: []image.Rectangle{image.Rect(0, 8, 6, 10)}}
+	return map[rune]temperatureGlyph{
+		'0': digit(top, upperLeft, upperRight, lowerLeft, lowerRight, bottom,
+			image.Rect(0, 8, 2, 10), image.Rect(11, 8, 13, 10)),
+		'1': {width: 7, strokes: []image.Rectangle{image.Rect(0, 0, 4, 2), image.Rect(2, 2, 7, 4), image.Rect(5, 4, 7, 18)}},
+		'2': digit(top, upperRight, middle, lowerLeft, bottom),
+		'3': digit(top, upperRight, middle, lowerRight, bottom,
+			image.Rect(11, 8, 13, 10)),
+		'4': digit(upperLeft, upperRight, middle, lowerRight,
+			image.Rect(0, 0, 2, 2), image.Rect(11, 0, 13, 2), image.Rect(11, 8, 13, 18)),
+		'5': digit(top, upperLeft, middle, lowerRight, bottom,
+			image.Rect(0, 0, 2, 2)),
+		'6': digit(top, upperLeft, middle, lowerLeft, lowerRight, bottom,
+			image.Rect(0, 8, 2, 10)),
+		'7': digit(image.Rect(0, 0, 13, 2), image.Rect(10, 2, 13, 5),
+			image.Rect(8, 5, 11, 8), image.Rect(6, 8, 9, 11), image.Rect(4, 11, 7, 14), image.Rect(3, 14, 6, 18)),
+		'8': digit(top, upperLeft, upperRight, middle, lowerLeft, lowerRight, bottom),
+		'9': digit(top, upperLeft, upperRight, middle, lowerRight, bottom,
+			image.Rect(11, 8, 13, 10)),
+		'-': minus,
+		'−': minus,
+		'°': {width: 4, strokes: []image.Rectangle{
+			image.Rect(1, 0, 3, 1), image.Rect(0, 1, 1, 4),
+			image.Rect(3, 1, 4, 4), image.Rect(1, 4, 3, 5),
+		}},
+	}
+}()
 
 func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 	return weatherChart(points, false, false)
