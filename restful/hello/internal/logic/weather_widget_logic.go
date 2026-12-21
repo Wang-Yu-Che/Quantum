@@ -152,6 +152,17 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 	}
 	result.Chart1, result.Chart2, result.Chart3, result.Chart4 = charts[0], charts[1], charts[2], charts[3]
 	result.SunTimes = fmt.Sprintf("日出 %s  日落 %s", result.Today.Sunrise, result.Today.Sunset)
+	result.CompactRange = fmt.Sprintf("↑ %s   ↓ %s", result.Today.MaxTemp, result.Today.MinTemp)
+	result.WeatherMetrics = fmt.Sprintf("%s %s级\n%s%%", now.Now.WindDir, now.Now.WindScale, now.Now.Humidity)
+	result.SunMetrics = result.Today.Sunrise + "\n" + result.Today.Sunset
+	result.MetricIcons, err = render.WeatherSmallIcons("wind", "raindrop")
+	if err != nil {
+		return nil, err
+	}
+	result.SunIcons, err = render.WeatherSmallIcons("sunrise", "sunset")
+	if err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 

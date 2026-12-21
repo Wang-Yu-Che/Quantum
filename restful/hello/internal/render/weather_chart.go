@@ -48,28 +48,12 @@ func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 	var highY, lowY [7]float64
 	xPosition := func(i int) float64 { return 28 + 57*float64(i) }
 	for i, point := range points {
-		icon, err := png.Decode(bytes.NewReader(point.Icon))
-		if err != nil {
+		x := int(xPosition(i))
+		if err := drawMeteocon(chart, point.Icon, image.Rect(x-17, 0, x+17, 28)); err != nil {
 			return result, err
 		}
-		x := int(xPosition(i))
-		bounds := icon.Bounds()
-		ink := image.Rectangle{}
-		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				_, _, _, alpha := icon.At(x, y).RGBA()
-				if alpha > 0 {
-					ink = ink.Union(image.Rect(x, y, x+1, y+1))
-				}
-			}
-		}
-		if !ink.Empty() {
-			size := min(36.0/float64(ink.Dx()), 30.0/float64(ink.Dy()))
-			width, height := int(float64(ink.Dx())*size), int(float64(ink.Dy())*size)
-			xdraw.BiLinear.Scale(chart, image.Rect(x-width/2, 0, x-width/2+width, height), icon, ink, xdraw.Over, nil)
-		}
-		highY[i] = 62 - 13*float64(point.High-highMin)/float64(max(1, highMax-highMin))
-		lowY[i] = 81 - 8*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
+		highY[i] = 66 - 11*float64(point.High-highMin)/float64(max(1, highMax-highMin))
+		lowY[i] = 83 - 8*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
 	}
 	for i := 1; i < len(points); i++ {
 		stroke(chart, xPosition(i-1), highY[i-1], xPosition(i), highY[i], 2, 255)
@@ -84,8 +68,8 @@ func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 		x := xPosition(i)
 		dot(chart, x, highY[i], 2.5, 255)
 		dot(chart, x, lowY[i], 2, 153)
-		drawWeatherText(chart, fmt.Sprintf("%d°", point.High), int(x), int(highY[i])-5, 17, 255)
-		drawWeatherText(chart, fmt.Sprintf("%d°", point.Low), int(x), int(lowY[i])+16, 17, 187)
+		drawWeatherText(chart, fmt.Sprintf("%d°", point.High), int(x), 49, 17, 255)
+		drawWeatherText(chart, fmt.Sprintf("%d°", point.Low), int(x), 99, 16, 187)
 	}
 	for i := range result {
 		var buffer bytes.Buffer
@@ -95,6 +79,47 @@ func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 		result[i] = buffer.Bytes()
 	}
 	return result, nil
+}
+
+func drawMeteocon(dst *image.NRGBA, data []byte, target image.Rectangle) error {
+	icon, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	bounds := icon.Bounds()
+	ink := image.Rectangle{}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			_, _, _, alpha := icon.At(x, y).RGBA()
+			if alpha > 0 {
+				ink = ink.Union(image.Rect(x, y, x+1, y+1))
+			}
+		}
+	}
+	if ink.Empty() {
+		return nil
+	}
+	scale := min(float64(target.Dx())/float64(ink.Dx()), float64(target.Dy())/float64(ink.Dy()))
+	width, height := int(float64(ink.Dx())*scale), int(float64(ink.Dy())*scale)
+	x, y := target.Min.X+(target.Dx()-width)/2, target.Min.Y+(target.Dy()-height)/2
+	xdraw.BiLinear.Scale(dst, image.Rect(x, y, x+width, y+height), icon, ink, xdraw.Over, nil)
+	return nil
+}
+
+func WeatherSmallIcons(first, second string) ([]byte, error) {
+	img := image.NewNRGBA(image.Rect(0, 0, 24, 56))
+	for i, name := range []string{first, second} {
+		data, err := weatherIcons.ReadFile("meteocons/" + name + ".png")
+		if err != nil {
+			return nil, err
+		}
+		if err := drawMeteocon(img, data, image.Rect(1, i*28+3, 23, i*28+25)); err != nil {
+			return nil, err
+		}
+	}
+	var buffer bytes.Buffer
+	err := png.Encode(&buffer, img)
+	return buffer.Bytes(), err
 }
 
 func drawWeatherText(img *image.NRGBA, text string, x, baseline, size int, shade uint8) {

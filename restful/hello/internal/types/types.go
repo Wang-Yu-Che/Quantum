@@ -110,6 +110,11 @@ type WeatherWidgetRes struct {
 	Chart2           []byte       `json:"chart2"`
 	Chart3           []byte       `json:"chart3"`
 	Chart4           []byte       `json:"chart4"`
+	CompactRange     string       `json:"compactRange"`
+	WeatherMetrics   string       `json:"weatherMetrics"`
+	SunMetrics       string       `json:"sunMetrics"`
+	MetricIcons      []byte       `json:"metricIcons"`
+	SunIcons         []byte       `json:"sunIcons"`
 }
 
 type WidgetPeriod struct {

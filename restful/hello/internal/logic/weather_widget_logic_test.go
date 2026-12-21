@@ -63,6 +63,12 @@ func TestWeatherWidget(t *testing.T) {
 			t.Fatalf("invalid Meteocons image: %v", err)
 		}
 	}
+	for _, image := range [][]byte{response.MetricIcons, response.SunIcons} {
+		decoded, err := png.DecodeConfig(bytes.NewReader(image))
+		if err != nil || decoded.Width != 24 || decoded.Height != 56 {
+			t.Fatalf("invalid compact icon strip: %v", err)
+		}
+	}
 	logic.settings.APIKey = "wrong"
 	if _, err := logic.WeatherWidget(&types.WeatherWidgetReq{}); err != ErrWeatherUnavailable {
 		t.Fatalf("upstream failure: %v", err)
