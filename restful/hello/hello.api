@@ -156,6 +156,17 @@ type (
 		CalendarIcon3 []byte `json:"calendarIcon3"`
 		CalendarIcon4 []byte `json:"calendarIcon4"`
 		CalendarSummary string `json:"calendarSummary"`
+		CalendarHighDay1 string `json:"calendarHighDay1"`
+		CalendarHighDay2 string `json:"calendarHighDay2"`
+		CalendarHighDay3 string `json:"calendarHighDay3"`
+		CalendarHighDay4 string `json:"calendarHighDay4"`
+		CalendarHighDay5 string `json:"calendarHighDay5"`
+		CalendarHighDay6 string `json:"calendarHighDay6"`
+		CalendarHighDay7 string `json:"calendarHighDay7"`
+		CalendarLowIcon1 []byte `json:"calendarLowIcon1"`
+		CalendarLowIcon2 []byte `json:"calendarLowIcon2"`
+		CalendarLowIcon3 []byte `json:"calendarLowIcon3"`
+		CalendarLowIcon4 []byte `json:"calendarLowIcon4"`
 	}
 )
 

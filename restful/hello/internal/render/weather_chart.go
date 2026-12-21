@@ -188,12 +188,23 @@ func drawWeatherText(img *image.NRGBA, text string, x, baseline, size int, shade
 	}
 	defer face.Close()
 	drawer := font.Drawer{Dst: img, Src: image.NewUniform(color.Gray{Y: shade}), Face: face}
-	drawer.Dot = fixed.P(x-drawer.MeasureString(text).Ceil()/2, baseline)
+	width := drawer.MeasureString(text).Ceil()
+	left := max(img.Bounds().Min.X, min(x-width/2, img.Bounds().Max.X-width))
+	drawer.Dot = fixed.P(left, baseline)
 	drawer.DrawString(text)
 }
 
 // WeatherCalendarIcons groups seven evenly spaced icons into four widget tiles.
 func WeatherCalendarIcons(points [7]ForecastPoint) ([4][]byte, error) {
+	return weatherCalendarIcons(points, false)
+}
+
+// WeatherCalendarLowIcons also draws the minimum temperature at 55% brightness.
+func WeatherCalendarLowIcons(points [7]ForecastPoint) ([4][]byte, error) {
+	return weatherCalendarIcons(points, true)
+}
+
+func weatherCalendarIcons(points [7]ForecastPoint, includeLow bool) ([4][]byte, error) {
 	var result [4][]byte
 	tileStarts := [4]int{48, 200, 352, 476}
 	for tile, start := range tileStarts {
@@ -208,12 +219,24 @@ func WeatherCalendarIcons(points [7]ForecastPoint) ([4][]byte, error) {
 			}
 		}
 		// Keep the small monochrome icons legible after display quantization.
-		bold := image.NewNRGBA(img.Bounds())
+		height := 48
+		if includeLow {
+			height = 100
+		}
+		bold := image.NewNRGBA(image.Rect(0, 0, 100, height))
 		for y := 0; y < img.Bounds().Dy(); y++ {
 			for x := 0; x < img.Bounds().Dx(); x++ {
 				alpha := max(img.NRGBAAt(x, y).A, img.NRGBAAt(x-1, y).A, img.NRGBAAt(x+1, y).A,
 					img.NRGBAAt(x, y-1).A, img.NRGBAAt(x, y+1).A)
 				bold.SetNRGBA(x, y, color.NRGBA{R: 255, G: 255, B: 255, A: alpha})
+			}
+		}
+		if includeLow {
+			for i, point := range points {
+				center := 60 + 76*i - start
+				if center >= 12 && center <= 88 {
+					drawWeatherText(bold, fmt.Sprintf("%d°", point.Low), center, 99, 20, 140)
+				}
 			}
 		}
 		var buffer bytes.Buffer

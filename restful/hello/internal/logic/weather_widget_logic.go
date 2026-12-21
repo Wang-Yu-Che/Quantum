@@ -127,6 +127,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 	days := []*string{&result.Day1, &result.Day2, &result.Day3, &result.Day4, &result.Day5, &result.Day6, &result.Day7}
 	columns := []*string{&result.Column1, &result.Column2, &result.Column3, &result.Column4, &result.Column5, &result.Column6, &result.Column7}
 	calendarDays := []*string{&result.CalendarDay1, &result.CalendarDay2, &result.CalendarDay3, &result.CalendarDay4, &result.CalendarDay5, &result.CalendarDay6, &result.CalendarDay7}
+	calendarHighDays := []*string{&result.CalendarHighDay1, &result.CalendarHighDay2, &result.CalendarHighDay3, &result.CalendarHighDay4, &result.CalendarHighDay5, &result.CalendarHighDay6, &result.CalendarHighDay7}
 	var points [7]render.ForecastPoint
 	for i, day := range daily.Daily {
 		high, highErr := strconv.Atoi(day.TempMax)
@@ -141,6 +142,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		}
 		*columns[i] = fmt.Sprintf("%s\n↑%d°\n\n\n\n\n↓%d°", *days[i], high, low)
 		*calendarDays[i] = fmt.Sprintf("%s\n\n\n%d°\n%d°", *days[i], high, low)
+		*calendarHighDays[i] = fmt.Sprintf("%s\n\n\n%d°", *days[i], high)
 		if i > 0 && result.Trend == "" {
 			previous := points[i-1].High
 			if high <= previous-3 {
@@ -170,6 +172,11 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		return nil, err
 	}
 	result.CalendarIcon1, result.CalendarIcon2, result.CalendarIcon3, result.CalendarIcon4 = calendarIcons[0], calendarIcons[1], calendarIcons[2], calendarIcons[3]
+	calendarLowIcons, err := render.WeatherCalendarLowIcons(points)
+	if err != nil {
+		return nil, err
+	}
+	result.CalendarLowIcon1, result.CalendarLowIcon2, result.CalendarLowIcon3, result.CalendarLowIcon4 = calendarLowIcons[0], calendarLowIcons[1], calendarLowIcons[2], calendarLowIcons[3]
 	lowest := 0
 	for i := 1; i < len(points); i++ {
 		if points[i].Low < points[lowest].Low {
