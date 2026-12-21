@@ -22,7 +22,17 @@ type ForecastPoint struct {
 func WeatherTemperature(label string) ([]byte, error) {
 	return cachedPNG("temperature/"+label, func() *image.NRGBA {
 		img := image.NewNRGBA(image.Rect(0, 0, 100, 100))
-		drawWeatherText(img, label, 50, 77, 48, 255)
+		size := 76
+		for size > 30 {
+			face, _ := opentype.NewFace(numberFont, &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingFull})
+			width := font.MeasureString(face, label).Ceil()
+			face.Close()
+			if width <= 96 {
+				break
+			}
+			size -= 4
+		}
+		drawWeatherText(img, label, 50, 78, size, 255)
 		return img
 	})
 }
@@ -43,9 +53,23 @@ func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 			return result, err
 		}
 		x := int(xPosition(i))
-		xdraw.BiLinear.Scale(chart, image.Rect(x-17, 0, x+17, 34), icon, icon.Bounds(), xdraw.Over, nil)
-		highY[i] = 58 - 14*float64(point.High-highMin)/float64(max(1, highMax-highMin))
-		lowY[i] = 78 - 8*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
+		bounds := icon.Bounds()
+		ink := image.Rectangle{}
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				_, _, _, alpha := icon.At(x, y).RGBA()
+				if alpha > 0 {
+					ink = ink.Union(image.Rect(x, y, x+1, y+1))
+				}
+			}
+		}
+		if !ink.Empty() {
+			size := min(36.0/float64(ink.Dx()), 30.0/float64(ink.Dy()))
+			width, height := int(float64(ink.Dx())*size), int(float64(ink.Dy())*size)
+			xdraw.BiLinear.Scale(chart, image.Rect(x-width/2, 0, x-width/2+width, height), icon, ink, xdraw.Over, nil)
+		}
+		highY[i] = 62 - 13*float64(point.High-highMin)/float64(max(1, highMax-highMin))
+		lowY[i] = 81 - 8*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
 	}
 	for i := 1; i < len(points); i++ {
 		stroke(chart, xPosition(i-1), highY[i-1], xPosition(i), highY[i], 2, 255)
@@ -60,8 +84,8 @@ func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 		x := xPosition(i)
 		dot(chart, x, highY[i], 2.5, 255)
 		dot(chart, x, lowY[i], 2, 153)
-		drawWeatherText(chart, fmt.Sprintf("%d°", point.High), int(x), int(highY[i])-5, 15, 255)
-		drawWeatherText(chart, fmt.Sprintf("%d°", point.Low), int(x), int(lowY[i])+16, 15, 187)
+		drawWeatherText(chart, fmt.Sprintf("%d°", point.High), int(x), int(highY[i])-5, 17, 255)
+		drawWeatherText(chart, fmt.Sprintf("%d°", point.Low), int(x), int(lowY[i])+16, 17, 187)
 	}
 	for i := range result {
 		var buffer bytes.Buffer
