@@ -38,6 +38,14 @@ func WeatherTemperature(label string) ([]byte, error) {
 }
 
 func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
+	return weatherChart(points, false)
+}
+
+func WeatherTrendChart(points [7]ForecastPoint) ([4][]byte, error) {
+	return weatherChart(points, true)
+}
+
+func weatherChart(points [7]ForecastPoint, nativeLabels bool) ([4][]byte, error) {
 	var result [4][]byte
 	chart := image.NewNRGBA(image.Rect(0, 0, 400, 100))
 	highMin, highMax, lowMin, lowMax := points[0].High, points[0].High, points[0].Low, points[0].Low
@@ -49,27 +57,41 @@ func WeatherChart(points [7]ForecastPoint) ([4][]byte, error) {
 	xPosition := func(i int) float64 { return 28 + 57*float64(i) }
 	for i, point := range points {
 		x := int(xPosition(i))
-		if err := drawMeteocon(chart, point.Icon, image.Rect(x-17, 0, x+17, 28)); err != nil {
+		iconBounds := image.Rect(x-17, 0, x+17, 28)
+		if nativeLabels {
+			iconBounds = image.Rect(x-22, 0, x+22, 39)
+		}
+		if err := drawMeteocon(chart, point.Icon, iconBounds); err != nil {
 			return result, err
 		}
 		highY[i] = 66 - 11*float64(point.High-highMin)/float64(max(1, highMax-highMin))
 		lowY[i] = 83 - 8*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
+		if nativeLabels {
+			highY[i] = 66 - 19*float64(point.High-highMin)/float64(max(1, highMax-highMin))
+			lowY[i] = 96 - 20*float64(point.Low-lowMin)/float64(max(1, lowMax-lowMin))
+		}
+	}
+	highStroke, lowStroke := 2.0, 1.5
+	if nativeLabels {
+		highStroke, lowStroke = 2.6, 2
 	}
 	for i := 1; i < len(points); i++ {
-		stroke(chart, xPosition(i-1), highY[i-1], xPosition(i), highY[i], 2, 255)
+		stroke(chart, xPosition(i-1), highY[i-1], xPosition(i), highY[i], highStroke, 255)
 		dx, dy := xPosition(i)-xPosition(i-1), lowY[i]-lowY[i-1]
 		length := math.Hypot(dx, dy)
 		for start := 0.0; start < length; start += 7 {
 			end := min(start+4, length)
-			stroke(chart, xPosition(i-1)+dx*start/length, lowY[i-1]+dy*start/length, xPosition(i-1)+dx*end/length, lowY[i-1]+dy*end/length, 1.5, 153)
+			stroke(chart, xPosition(i-1)+dx*start/length, lowY[i-1]+dy*start/length, xPosition(i-1)+dx*end/length, lowY[i-1]+dy*end/length, lowStroke, 153)
 		}
 	}
 	for i, point := range points {
 		x := xPosition(i)
 		dot(chart, x, highY[i], 2.5, 255)
 		dot(chart, x, lowY[i], 2, 153)
-		drawWeatherText(chart, fmt.Sprintf("%d°", point.High), int(x), 49, 17, 255)
-		drawWeatherText(chart, fmt.Sprintf("%d°", point.Low), int(x), 99, 16, 187)
+		if !nativeLabels {
+			drawWeatherText(chart, fmt.Sprintf("%d°", point.High), int(x), 49, 17, 255)
+			drawWeatherText(chart, fmt.Sprintf("%d°", point.Low), int(x), 99, 16, 187)
+		}
 	}
 	for i := range result {
 		var buffer bytes.Buffer

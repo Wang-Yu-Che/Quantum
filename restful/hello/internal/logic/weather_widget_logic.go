@@ -125,6 +125,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 	last, _ := time.Parse(time.DateOnly, result.Forecast[6].Date)
 	result.DateRange = first.Format("01.02") + "–" + last.Format("01.02")
 	days := []*string{&result.Day1, &result.Day2, &result.Day3, &result.Day4, &result.Day5, &result.Day6, &result.Day7}
+	columns := []*string{&result.Column1, &result.Column2, &result.Column3, &result.Column4, &result.Column5, &result.Column6, &result.Column7}
 	var points [7]render.ForecastPoint
 	for i, day := range daily.Daily {
 		high, highErr := strconv.Atoi(day.TempMax)
@@ -137,6 +138,7 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		if i == 0 {
 			*days[i] = "今天"
 		}
+		*columns[i] = fmt.Sprintf("%s\n↑%d°\n\n\n\n\n↓%d°", *days[i], high, low)
 		if i > 0 && result.Trend == "" {
 			previous := points[i-1].High
 			if high <= previous-3 {
@@ -151,6 +153,11 @@ func (l *WeatherWidgetLogic) WeatherWidget(req *types.WeatherWidgetReq) (*types.
 		return nil, err
 	}
 	result.Chart1, result.Chart2, result.Chart3, result.Chart4 = charts[0], charts[1], charts[2], charts[3]
+	trendCharts, err := render.WeatherTrendChart(points)
+	if err != nil {
+		return nil, err
+	}
+	result.TrendChart1, result.TrendChart2, result.TrendChart3, result.TrendChart4 = trendCharts[0], trendCharts[1], trendCharts[2], trendCharts[3]
 	result.SunTimes = fmt.Sprintf("日出 %s  日落 %s", result.Today.Sunrise, result.Today.Sunset)
 	result.CompactRange = fmt.Sprintf("↑ %s   ↓ %s", result.Today.MaxTemp, result.Today.MinTemp)
 	result.WeatherMetrics = fmt.Sprintf("%s %s级\n%s%%", now.Now.WindDir, now.Now.WindScale, now.Now.Humidity)

@@ -120,6 +120,17 @@ type WeatherWidgetRes struct {
 	Humidity         string       `json:"humidity"`
 	WindIcon         []byte       `json:"windIcon"`
 	HumidityIcon     []byte       `json:"humidityIcon"`
+	Column1          string       `json:"column1"`
+	Column2          string       `json:"column2"`
+	Column3          string       `json:"column3"`
+	Column4          string       `json:"column4"`
+	Column5          string       `json:"column5"`
+	Column6          string       `json:"column6"`
+	Column7          string       `json:"column7"`
+	TrendChart1      []byte       `json:"trendChart1"`
+	TrendChart2      []byte       `json:"trendChart2"`
+	TrendChart3      []byte       `json:"trendChart3"`
+	TrendChart4      []byte       `json:"trendChart4"`
 }
 
 type WidgetPeriod struct {
