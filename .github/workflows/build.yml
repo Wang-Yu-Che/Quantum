@@ -35,26 +35,19 @@ jobs:
       - name: login ghcr
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-      # 新增：登录阿里云 ACR
-      - name: login aliyun
-        run: echo "${{ secrets.ALIYUN_PASSWORD }}" | docker login ${{ env.ALIYUN_REGISTRY }} -u ${{ secrets.ALIYUN_USERNAME }} --password-stdin
-
       - name: build restful images
         env:
           GHCR_REPO: ${{ steps.repo.outputs.repo }}
         run: |
           : > "$RUNNER_TEMP/quantum-ghcr-tags"
-          : > "$RUNNER_TEMP/quantum-aliyun-tags"
           for dir in restful/*/; do
             [[ -f "${dir}Dockerfile" ]] || continue
             service_name=$(basename "$dir")
             ghcr_tag="ghcr.io/${GHCR_REPO}/${service_name}-api:${GITHUB_SHA}"
-            aliyun_tag="${ALIYUN_REGISTRY}/${ALIYUN_NAMESPACE}/${service_name}-api:${GITHUB_SHA}"
 
             CGO_ENABLED=0 go build -ldflags="-s -w" -o "${dir}${service_name}" "${dir}${service_name}.go"
-            docker build -t "$ghcr_tag" -t "$aliyun_tag" "$dir"
+            docker build -t "$ghcr_tag" "$dir"
             printf '%s\n' "$ghcr_tag" >> "$RUNNER_TEMP/quantum-ghcr-tags"
-            printf '%s\n' "$aliyun_tag" >> "$RUNNER_TEMP/quantum-aliyun-tags"
           done
 
       - name: push to GHCR
@@ -69,17 +62,33 @@ jobs:
               docker push "$tag"
             done < "$RUNNER_TEMP/quantum-ghcr-tags"
 
-      - name: push to Aliyun ACR
-        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
-        with:
-          timeout_minutes: 2
-          max_attempts: 3
-          retry_wait_seconds: 10
-          command: |
-            set -e
-            while IFS= read -r tag; do
-              docker push "$tag"
-            done < "$RUNNER_TEMP/quantum-aliyun-tags"
+      - name: setup skopeo
+        run: |
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y skopeo
+          fi
+
+      - name: synchronize GHCR images to Aliyun ACR
+        timeout-minutes: 15
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALIYUN_USERNAME: ${{ secrets.ALIYUN_USERNAME }}
+          ALIYUN_PASSWORD: ${{ secrets.ALIYUN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          auth_file="$RUNNER_TEMP/quantum-skopeo-auth.json"
+          trap 'rm -f "$auth_file"' EXIT
+
+          printf '%s' "$GHCR_TOKEN" | skopeo login --authfile "$auth_file" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          printf '%s' "$ALIYUN_PASSWORD" | skopeo login --authfile "$auth_file" --username "$ALIYUN_USERNAME" --password-stdin "$ALIYUN_REGISTRY"
+
+          while IFS= read -r ghcr_tag; do
+            aliyun_tag="${ALIYUN_REGISTRY}/${ALIYUN_NAMESPACE}/${ghcr_tag##*/}"
+            skopeo copy --retry-times 3 --src-authfile "$auth_file" --dest-authfile "$auth_file" \
+              "docker://${ghcr_tag}" "docker://${aliyun_tag}"
+            skopeo inspect --authfile "$auth_file" --format '{{.Digest}}' "docker://${aliyun_tag}"
+          done < "$RUNNER_TEMP/quantum-ghcr-tags"
 
   # RPC 构建和镜像发布暂时停用。
   #   # --- RPC 构建任务 ---
